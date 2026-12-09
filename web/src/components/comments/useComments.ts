@@ -57,7 +57,9 @@ export function useComments(fileId: string, provider: HocuspocusProvider | undef
       try {
         const result = await run();
         await read();
-        provider?.sendStateless(COMMENTS_CHANGED);
+        try {
+          provider?.sendStateless(COMMENTS_CHANGED);
+        } catch {} // the write is saved; a failed ping only delays teammates until their next sync
         return result;
       } catch (e) {
         // Our own validation messages are user-facing; database errors get plain words.

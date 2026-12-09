@@ -1,8 +1,9 @@
+import type { Duplex } from "node:stream";
 import { Server } from "@hocuspocus/server";
 import * as Y from "yjs";
 import { createClient } from "@supabase/supabase-js";
 import { can } from "@groupy/shared";
-import { authorize, type Grant } from "./auth";
+import { authorize, TemporaryError, type Grant } from "./auth";
 import { loadState, saveState } from "./persistence";
 import { watchAccess } from "./revocation";
 
@@ -28,7 +29,9 @@ export function createServer(options: ServerOptions): Server<ConnectionContext> 
   });
 
   let stopWatching = () => {};
-  return new Server<ConnectionContext>({
+  // WebSockets outlive httpServer.close(), so shutdown closes them itself; browsers then reconnect elsewhere.
+  const sockets = new Set<Duplex>();
+  const server = new Server<ConnectionContext>({
     port: options.port,
     quiet: true,
     // Save 2 s after typing pauses, and at least every 10 s while people keep typing.
@@ -39,8 +42,12 @@ export function createServer(options: ServerOptions): Server<ConnectionContext> 
     },
     async onDestroy() {
       stopWatching();
+      for (const socket of sockets) socket.destroy();
     },
-    async onAuthenticate({ token, documentName, connectionConfig }) {
+    async onAuthenticate({ token, documentName, connectionConfig, instance }) {
+      // While shutting down, editors re-joining on their still-open sockets would load the file again
+      // and keep this old server alive. Turn them away; they reconnect to the new server.
+      if (instance.isShuttingDown) throw new TemporaryError("The server is restarting");
       const grant = await authorize(token, documentName, admin);
       if (!grant) throw new Error("Not allowed to open this file");
       connectionConfig.readOnly = !can(grant.role, "edit");
@@ -55,4 +62,9 @@ export function createServer(options: ServerOptions): Server<ConnectionContext> 
       await saveState(admin, documentName, Y.encodeStateAsUpdate(document));
     },
   });
+  server.httpServer.on("upgrade", (_request, socket: Duplex) => {
+    sockets.add(socket);
+    socket.once("close", () => sockets.delete(socket));
+  });
+  return server;
 }

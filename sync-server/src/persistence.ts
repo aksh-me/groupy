@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { TemporaryError } from "./auth";
 
 /**
  * Reads a file's saved Yjs state. Throws on database errors on purpose: starting from an empty
@@ -6,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  */
 export async function loadState(admin: SupabaseClient, fileId: string): Promise<Uint8Array | null> {
   const { data, error } = await admin.from("file_content").select("yjs_state").eq("file_id", fileId).maybeSingle();
-  if (error) throw new Error(`Couldn't load file ${fileId}: ${error.message}`);
+  if (error) throw new TemporaryError(`Couldn't load file ${fileId}: ${error.message}`);
   return data ? new Uint8Array(Buffer.from(data.yjs_state as string, "base64")) : null;
 }
 

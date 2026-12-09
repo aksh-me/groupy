@@ -30,38 +30,57 @@ export function useCollab(fileId: string, user: CollabUser, canEdit: boolean) {
   const [status, setStatus] = useState<CollabStatus>("connecting");
   const [scope, setScope] = useState<string | undefined>();
   const [denied, setDenied] = useState(false);
+  const [joined, setJoined] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
     const doc = new Y.Doc();
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const socketUp = () => provider.configuration.websocketProvider.status === WebSocketStatus.Connected;
     const provider: HocuspocusProvider = new HocuspocusProvider({
       url: SYNC_URL,
       name: fileId,
       document: doc,
       // A function, so every reconnect sends a fresh login token.
       token: async () => (await supabase.auth.getSession()).data.session?.access_token ?? "",
-      onStatus: ({ status }) => setStatus(status as CollabStatus),
+      onStatus: ({ status }) => {
+        setStatus(status as CollabStatus);
+        if (status !== WebSocketStatus.Connected) setJoined(false);
+      },
       onAuthenticated: () => {
         setScope(provider.authorizedScope);
         setDenied(false);
+        setJoined(true);
       },
-      onAuthenticationFailed: () => setDenied(true),
+      onAuthenticationFailed: ({ reason }) => {
+        setJoined(false);
+        if (reason !== "temporary") return setDenied(true);
+        // The server couldn't decide (Supabase hiccup, restarting): keep the editor and ask again shortly.
+        // shortcut: fixed 3 s retry, no backoff; fine while the server's refusal is cheap.
+        clearTimeout(retry);
+        retry = setTimeout(() => {
+          if (socketUp()) void provider.authenticate();
+        }, 3000);
+      },
     });
     // The server closes a file when someone's access changes; ask again to get the new answer.
     // (A dropped socket reconnects on its own, so only re-ask while the socket is still up.)
     provider.on("close", () => {
-      if (provider.configuration.websocketProvider.status === WebSocketStatus.Connected) void provider.authenticate();
+      setJoined(false);
+      if (socketUp()) void provider.authenticate();
     });
     provider.setAwarenessField("user", user);
     // The provider opens a socket, so it has to be created in an effect and then handed to render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSession({ doc, provider });
     return () => {
+      clearTimeout(retry);
       provider.destroy();
       doc.destroy();
     };
   }, [fileId, user]);
 
   const readOnly = denied || (scope ? scope === "readonly" : !canEdit);
-  return { ...session, status, readOnly, denied };
+  // "connected" only once the server has let us into the file, not merely when the socket is open.
+  return { ...session, status: joined ? status : status === "connected" ? "connecting" : status, readOnly, denied };
 }

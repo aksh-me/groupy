@@ -11,7 +11,7 @@ export function NewFileForm({ workspaceId }: { workspaceId: string }) {
     <form action={action} className="flex flex-wrap items-end gap-2">
       <label className="flex flex-col text-sm">
         File name
-        <input name="name" required maxLength={100} placeholder="report or main.py" className="w-64 rounded border px-2 py-1" />
+        <input name="name" required placeholder="report or main.py" className="w-64 rounded border px-2 py-1" />
       </label>
       <button name="kind" value="doc" disabled={pending} className={small}>New document</button>
       <button name="kind" value="code" disabled={pending} className={small}>New code file</button>
@@ -33,7 +33,7 @@ export function RenameFile({ workspaceId, fileId, kind, name }: { workspaceId: s
   if (!open) return <button aria-label={`Rename ${name}`} onClick={() => setOpen(true)} className={small}>Rename</button>;
   return (
     <form action={action} className="flex items-center gap-1">
-      <input name="name" defaultValue={name} aria-label={`New name for ${name}`} maxLength={100} className="rounded border px-2 py-0.5 text-sm" />
+      <input name="name" defaultValue={name} aria-label={`New name for ${name}`} className="rounded border px-2 py-0.5 text-sm" />
       <button disabled={pending} className={small}>Save name</button>
       <button type="button" onClick={() => setOpen(false)} className={small}>Cancel</button>
       {state.error && <span className="text-sm text-red-600">{state.error}</span>}

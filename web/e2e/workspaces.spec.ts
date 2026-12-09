@@ -48,6 +48,14 @@ test("a blank workspace name shows an error", async ({ browser }) => {
   await expect(page.getByText("Name can't be empty")).toBeVisible();
 });
 
+test("a 300-character workspace name shows the length message instead of being cut short", async ({ browser }) => {
+  const page = await personAs(browser, owner);
+  await page.goto("/workspaces");
+  await page.getByLabel("Workspace name").fill("a".repeat(300));
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await expect(page.getByText("Name must be 100 characters or fewer")).toBeVisible();
+});
+
 test("a viewer invite lets a second person join as viewer", async ({ browser }) => {
   const ownerPage = await personAs(browser, owner);
   const ws = await createWorkspace(ownerPage);

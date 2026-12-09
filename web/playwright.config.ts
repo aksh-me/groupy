@@ -4,7 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Locally the keys come from ../.env.test; in CI they come from GitHub secrets.
 if (existsSync("../.env.test")) process.loadEnvFile("../.env.test");
 
-const PORT = 3100;
+// Next.js 16 allows one dev server per folder, so locally the tests reuse `npm run dev` if it is running.
+const PORT = 3000;
 
 export default defineConfig({
   testDir: "e2e",

@@ -2,6 +2,7 @@
   "name": "groupy",
   "private": true,
   "workspaces": [
+    "web",
     "packages/*"
   ],
   "scripts": {

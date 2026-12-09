@@ -1,11 +1,16 @@
 {
   "name": "groupy",
   "private": true,
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "test:rls": "vitest run --config vitest.rls.config.ts"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "supabase": "^3.5.0",
     "typescript": "^5",
     "vitest": "^3"
   }

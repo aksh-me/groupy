@@ -1,5 +1,8 @@
 import { headers } from "next/headers";
 import { can, type Role } from "@groupy/shared";
+import { TopBar } from "@/components/TopBar";
+import { btn, panel, select } from "@/components/ui";
+import { initials, userColor, YOU_COLOR } from "@/lib/collab/colors";
 import { createClient } from "@/lib/supabase/server";
 import { getWorkspaceContext, ROLE_LABEL } from "@/lib/workspace";
 import { changeRole, createInvite, leaveWorkspace, removeMember, revokeInvite } from "../actions";
@@ -13,8 +16,13 @@ export default async function MembersPage({ params }: { params: Promise<{ worksp
   const manage = can(ctx.role, "manageMembers");
   const supabase = await createClient();
 
-  const { data: rows } = await supabase.from("memberships").select("user_id, role").eq("workspace_id", workspaceId);
-  const ids = (rows ?? []).map((r) => r.user_id);
+  const { data: rows } = await supabase
+    .from("memberships")
+    .select("user_id, role")
+    .eq("workspace_id", workspaceId)
+    .order("created_at")
+    .order("user_id");
+  const ids = (rows ?? []).map((r) => r.user_id as string);
   const { data: profiles } = await supabase.from("profiles").select("id, display_name").in("id", ids);
   const nameOf = new Map((profiles ?? []).map((p) => [p.id, p.display_name as string]));
   const members = (rows ?? [])
@@ -36,69 +44,113 @@ export default async function MembersPage({ params }: { params: Promise<{ worksp
     origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   }
 
-  const small = "rounded border px-2 py-0.5 text-sm";
   return (
-    <main className="flex flex-col gap-8">
-      <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Members</h2>
-        <ul className="divide-y divide-neutral-200 rounded border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
-          {members.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
-              <span>{m.name}{m.id === ctx.userId && " (you)"}</span>
-              {manage && m.role !== "owner" ? (
-                <div className="flex items-center gap-2">
-                  <form action={changeRole.bind(null, workspaceId, m.id)} className="flex items-center gap-1">
-                    <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className={small}>
-                      <option value="editor">Editor</option>
-                      <option value="viewer">Viewer</option>
-                    </select>
-                    <button aria-label={`Save role for ${m.name}`} className={small}>Save</button>
-                  </form>
-                  <form action={removeMember.bind(null, workspaceId, m.id)}>
-                    <button aria-label={`Remove ${m.name}`} className={`${small} text-red-600`}>Remove</button>
-                  </form>
-                </div>
-              ) : (
-                <span className="text-sm text-neutral-500">{ROLE_LABEL[m.role]}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {manage && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Invite links</h2>
-          <p className="text-sm text-neutral-500">Anyone with a link can join with its role until it expires (7 days) or you revoke it. Share it in your group chat.</p>
-          <form action={createInvite.bind(null, workspaceId)} className="flex items-center gap-2">
-            <select name="role" defaultValue="editor" aria-label="Role for new invite" className={small}>
-              <option value="editor">Editor</option>
-              <option value="viewer">Viewer</option>
-            </select>
-            <button className={small}>Create invite link</button>
-          </form>
-          <ul className="flex flex-col gap-2">
-            {invites.map((i) => (
-              <li key={i.token} className="flex flex-wrap items-center gap-2 text-sm">
-                <code data-testid="invite-link" className="rounded bg-neutral-100 px-2 py-0.5 dark:bg-neutral-900">{`${origin}/invite/${i.token}`}</code>
-                <span>{ROLE_LABEL[i.role]} · expires {new Date(i.expires_at).toLocaleDateString("en-CA")}</span>
-                <CopyButton text={`${origin}/invite/${i.token}`} />
-                <form action={revokeInvite.bind(null, workspaceId, i.token)}>
-                  <button className={`${small} text-red-600`}>Revoke</button>
-                </form>
-              </li>
-            ))}
+    <>
+      <TopBar title="Members" parent={{ name: ctx.workspace.name, href: `/w/${workspaceId}` }} role={ctx.role} />
+      <main className="mx-auto flex w-full max-w-4xl flex-col gap-12 px-4 py-8 sm:px-8 sm:py-10">
+        <section className="flex flex-col gap-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-xl font-bold tracking-[-0.01em]">People</h2>
+            <span className="text-[13px] font-medium text-text-3 tabular-nums">
+              {members.length} {members.length === 1 ? "member" : "members"}
+            </span>
+          </div>
+          <ul className={`${panel} divide-y divide-line`}>
+            {members.map((m) => {
+              const you = m.id === ctx.userId;
+              return (
+                <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+                  <span
+                    aria-hidden="true"
+                    className={`grid size-9 shrink-0 place-items-center rounded-xl text-xs font-bold ${you ? "text-white" : "text-ink"}`}
+                    style={{ background: you ? YOU_COLOR : userColor(m.id, ids).color }}
+                  >
+                    {initials(m.name)}
+                  </span>
+                  <span className="min-w-0 flex-1 basis-40 truncate font-semibold">
+                    {m.name}
+                    {you && " (you)"}
+                  </span>
+                  {manage && m.role !== "owner" ? (
+                    <div className="flex items-center gap-1">
+                      <form action={changeRole.bind(null, workspaceId, m.id)} className="flex items-center gap-1">
+                        <select name="role" defaultValue={m.role} aria-label={`Role for ${m.name}`} className={`${select} h-8`}>
+                          <option value="editor">Editor</option>
+                          <option value="viewer">Viewer</option>
+                        </select>
+                        <button aria-label={`Save role for ${m.name}`} className={btn.smallSecondary}>
+                          Save
+                        </button>
+                      </form>
+                      <form action={removeMember.bind(null, workspaceId, m.id)}>
+                        <button aria-label={`Remove ${m.name}`} className={btn.smallDanger}>
+                          Remove
+                        </button>
+                      </form>
+                    </div>
+                  ) : (
+                    <span className="text-[13px] font-medium text-text-3">{ROLE_LABEL[m.role]}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </section>
-      )}
 
-      {manage ? (
-        <DeleteWorkspace workspaceId={workspaceId} name={ctx.workspace.name} />
-      ) : (
-        <form action={leaveWorkspace.bind(null, workspaceId)}>
-          <button className={`${small} text-red-600`}>Leave workspace</button>
-        </form>
-      )}
-    </main>
+        {manage && (
+          <section className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-xl font-bold tracking-[-0.01em]">Invite links</h2>
+              <p className="max-w-[65ch] text-text-2">
+                Anyone with a link can join with its role until it expires (7 days) or you revoke it. Share it in your group chat.
+              </p>
+            </div>
+            <form action={createInvite.bind(null, workspaceId)} className="flex flex-wrap items-center gap-2">
+              <select name="role" defaultValue="editor" aria-label="Role for new invite" className={select}>
+                <option value="editor">Editor</option>
+                <option value="viewer">Viewer</option>
+              </select>
+              <button className={btn.primary}>Create invite link</button>
+            </form>
+            {invites.length > 0 && (
+              <ul className={`${panel} divide-y divide-line`}>
+                {invites.map((i) => (
+                  <li key={i.token} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-5">
+                    <code
+                      data-testid="invite-link"
+                      className="min-w-0 flex-1 basis-64 truncate rounded-md bg-ground px-2 py-1 font-mono text-[13px] text-text-2"
+                    >
+                      {`${origin}/invite/${i.token}`}
+                    </code>
+                    <span className="text-[13px] text-text-3 tabular-nums">
+                      {ROLE_LABEL[i.role]} · expires {new Date(i.expires_at).toLocaleDateString("en-CA")}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <CopyButton text={`${origin}/invite/${i.token}`} />
+                      <form action={revokeInvite.bind(null, workspaceId, i.token)}>
+                        <button className={btn.smallDanger}>Revoke</button>
+                      </form>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        <section className="flex flex-col gap-3 border-t border-line pt-8">
+          {manage ? (
+            <DeleteWorkspace workspaceId={workspaceId} name={ctx.workspace.name} />
+          ) : (
+            <>
+              <p className="text-text-2">Leaving removes your access. You&apos;ll need a new invite link to come back.</p>
+              <form action={leaveWorkspace.bind(null, workspaceId)}>
+                <button className={btn.danger}>Leave workspace</button>
+              </form>
+            </>
+          )}
+        </section>
+      </main>
+    </>
   );
 }

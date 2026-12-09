@@ -5,20 +5,12 @@ import * as Y from "yjs";
 import { HocuspocusProvider, WebSocketStatus } from "@hocuspocus/provider";
 import { createClient } from "@/lib/supabase/client";
 
+export { userColor } from "./colors";
+
 export const SYNC_URL = process.env.NEXT_PUBLIC_SYNC_URL ?? "ws://127.0.0.1:1234";
 
 export type CollabUser = { name: string; color: string; colorLight: string };
 export type CollabStatus = "connecting" | "connected" | "disconnected";
-
-const COLORS = ["#e11d48", "#d97706", "#16a34a", "#0891b2", "#2563eb", "#7c3aed", "#c026d3", "#475569"];
-
-/** The same person always gets the same cursor colour. */
-export function userColor(userId: string): { color: string; colorLight: string } {
-  let hash = 0;
-  for (const ch of userId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  const color = COLORS[hash % COLORS.length]!;
-  return { color, colorLight: `${color}33` };
-}
 
 /**
  * Connects one file to the sync server. Edits made while disconnected stay in `doc`

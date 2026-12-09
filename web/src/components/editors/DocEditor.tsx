@@ -1,7 +1,8 @@
 "use client";
 
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
+import { BubbleMenu, type BubbleMenuProps } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Collaboration from "@tiptap/extension-collaboration";
@@ -10,7 +11,10 @@ import type * as Y from "yjs";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { ALLOWED_IMAGE_TYPES } from "@groupy/shared";
 import { uploadImage } from "@/lib/images";
+import { docAnchor, docRange, type Anchor } from "@/lib/collab/anchors";
+import { CommentButton } from "@/components/comments/CommentButton";
 import { ViewOnly } from "./ViewOnly";
+import { CommentHighlights, resolveMarks, reveal, type CommentMark } from "./comment-highlights";
 import type { CollabUser } from "@/lib/collab/useCollab";
 
 type Props = {
@@ -20,9 +24,17 @@ type Props = {
   readOnly: boolean;
   workspaceId: string;
   label: string;
+  marks: CommentMark[];
+  onOpenThread: (threadId: string) => void;
+  onComment: (anchor: Anchor, quote: string) => void;
+  onMissing: (threadIds: string[]) => void;
 };
 
-export const DocEditor = memo(function DocEditor({ doc, provider, user, readOnly, workspaceId, label }: Props) {
+// Shown for viewers too (the default hides it when the editor isn't editable), and only while the selection is in the page.
+const showComment: BubbleMenuProps["shouldShow"] = ({ view, state, from, to }) =>
+  !state.selection.empty && state.doc.textBetween(from, to).trim() !== "" && view.dom.contains(document.getSelection()?.focusNode ?? null);
+
+export const DocEditor = memo(function DocEditor({ doc, provider, user, readOnly, workspaceId, label, marks, onOpenThread, onComment, onMissing }: Props) {
   const editor = useEditor(
     {
       immediatelyRender: false,
@@ -33,6 +45,7 @@ export const DocEditor = memo(function DocEditor({ doc, provider, user, readOnly
         Image,
         Collaboration.configure({ document: doc, field: "content" }),
         CollaborationCaret.configure({ provider, user }),
+        CommentHighlights.configure({ onOpen: onOpenThread }),
       ],
       editorProps: { attributes: { "aria-label": label, class: "min-h-[55vh]" } },
     },
@@ -43,7 +56,45 @@ export const DocEditor = memo(function DocEditor({ doc, provider, user, readOnly
     editor?.setEditable(!readOnly);
   }, [editor, readOnly]);
 
+  // Re-resolve highlights after every change to the text: remote edits replace whole blocks, and mapping would drop them.
+  const shown = useRef<string | null>(null);
+  useEffect(() => {
+    if (!editor) return;
+    let frame = 0;
+    let lastMissing: string | undefined;
+    const paint = () => {
+      const { highlights, missing } = resolveMarks(marks, (anchor) => docRange(editor.state, anchor));
+      editor.commands.setCommentHighlights(highlights);
+      if (missing.join() !== lastMissing) onMissing(missing);
+      lastMissing = missing.join();
+      const active = highlights.find((h) => h.active);
+      if (active && active.threadId !== shown.current) {
+        const start = editor.view.coordsAtPos(active.from);
+        reveal(start.top, editor.view.coordsAtPos(active.to).bottom);
+      }
+      shown.current = active?.threadId ?? null;
+    };
+    // A frame later, never inside another transaction, and once per frame while typing.
+    const schedule = ({ transaction }: { transaction: { docChanged: boolean } }) => {
+      if (!transaction.docChanged) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(paint);
+    };
+    paint();
+    editor.on("transaction", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      editor.off("transaction", schedule);
+    };
+  }, [editor, marks, onMissing]);
+
   if (!editor) return null;
+
+  const comment = () => {
+    const { from, to } = editor.state.selection;
+    onComment(docAnchor(editor.state, { from, to }), editor.state.doc.textBetween(from, to, " "));
+    editor.commands.setTextSelection(to); // hides the button, also for viewers (their page never blurs)
+  };
   return (
     <div className="flex flex-1 flex-col">
       {readOnly ? (
@@ -56,6 +107,9 @@ export const DocEditor = memo(function DocEditor({ doc, provider, user, readOnly
       <div className="px-2 py-6 sm:px-6 sm:py-8">
         <article className="mx-auto w-full max-w-[760px] rounded border border-line bg-white px-6 py-10 sm:px-16 sm:py-14">
           <EditorContent editor={editor} />
+          <BubbleMenu editor={editor} shouldShow={showComment} options={{ placement: "bottom" }} className="z-20">
+            <CommentButton onClick={comment} />
+          </BubbleMenu>
         </article>
       </div>
     </div>

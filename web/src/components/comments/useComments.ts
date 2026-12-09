@@ -54,6 +54,7 @@ export function useComments(fileId: string, provider: HocuspocusProvider | undef
   // Runs a write; on success re-reads and pings teammates. Failures become `error`, never exceptions.
   const write = useCallback(
     async <T,>(run: () => Promise<T>, failure: string): Promise<T | null> => {
+      setError(null);
       try {
         const result = await run();
         await read();
@@ -70,38 +71,58 @@ export function useComments(fileId: string, provider: HocuspocusProvider | undef
     [read, provider],
   );
 
-  const insert = async (row: Record<string, unknown>) => {
-    const { data, error } = await supabase.from("comments").insert({ file_id: fileId, ...row }).select("id").single();
-    if (error) throw error;
-    return (data as { id: string }).id;
-  };
+  const insert = useCallback(
+    async (row: Record<string, unknown>) => {
+      const { data, error } = await supabase.from("comments").insert({ file_id: fileId, ...row }).select("id").single();
+      if (error) throw error;
+      return (data as { id: string }).id;
+    },
+    [supabase, fileId],
+  );
 
-  const start = (anchor: Anchor, quote: string, body: string) =>
-    write(async () => insert({ body: valid(body), anchor_start: anchor.start, anchor_end: anchor.end, quoted_text: clipQuote(quote) }), "Couldn't post the comment.");
+  const start = useCallback(
+    (anchor: Anchor, quote: string, body: string) =>
+      write(async () => insert({ body: valid(body), anchor_start: anchor.start, anchor_end: anchor.end, quoted_text: clipQuote(quote) }), "Couldn't post the comment."),
+    [write, insert],
+  );
 
-  const reply = async (threadId: string, body: string) =>
-    (await write(async () => insert({ thread_id: threadId, body: valid(body) }), "Couldn't post the reply.")) !== null;
+  const reply = useCallback(
+    async (threadId: string, body: string) =>
+      (await write(async () => insert({ thread_id: threadId, body: valid(body) }), "Couldn't post the reply.")) !== null,
+    [write, insert],
+  );
 
   // A row that's already gone returns no error, which counts as success: someone else got there first.
-  const edit = async (id: string, body: string) =>
-    (await write(async () => {
-      const { error } = await supabase.from("comments").update({ body: valid(body) }).eq("id", id);
-      if (error) throw error;
-    }, "Couldn't save the change.")) !== null;
+  const edit = useCallback(
+    async (id: string, body: string) =>
+      (await write(async () => {
+        const { error } = await supabase.from("comments").update({ body: valid(body) }).eq("id", id);
+        if (error) throw error;
+      }, "Couldn't save the change.")) !== null,
+    [write, supabase],
+  );
 
-  const remove = async (id: string) =>
-    (await write(async () => {
-      const { error } = await supabase.from("comments").delete().eq("id", id);
-      if (error) throw error;
-    }, "Couldn't delete the comment.")) !== null;
+  const remove = useCallback(
+    async (id: string) =>
+      (await write(async () => {
+        const { error } = await supabase.from("comments").delete().eq("id", id);
+        if (error) throw error;
+      }, "Couldn't delete the comment.")) !== null,
+    [write, supabase],
+  );
 
-  const setResolved = async (threadId: string, resolved: boolean) =>
-    (await write(async () => {
-      const { error } = await supabase.rpc("set_thread_resolved", { p_thread: threadId, p_resolved: resolved });
-      if (error) throw error;
-    }, "Couldn't update the thread.")) !== null;
+  const setResolved = useCallback(
+    async (threadId: string, resolved: boolean) =>
+      (await write(async () => {
+        const { error } = await supabase.rpc("set_thread_resolved", { p_thread: threadId, p_resolved: resolved });
+        if (error) throw error;
+      }, "Couldn't update the thread.")) !== null,
+    [write, supabase],
+  );
 
-  return { ...groupThreads(rows), loading, error, start, reply, edit, remove, setResolved };
+  const threads = useMemo(() => groupThreads(rows), [rows]);
+
+  return { ...threads, loading, error, start, reply, edit, remove, setResolved };
 }
 
 class ValidationError extends Error {}

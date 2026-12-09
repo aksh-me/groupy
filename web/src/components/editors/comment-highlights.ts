@@ -3,9 +3,30 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration as PMDecoration, DecorationSet as PMDecorationSet } from "@tiptap/pm/view";
 import { StateEffect, StateField, type Extension as CMExtension } from "@codemirror/state";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
-import type { Range } from "@/lib/collab/anchors";
+import type { Anchor, Range } from "@/lib/collab/anchors";
 
 export type Highlight = Range & { threadId: string; color: string; active: boolean };
+/** An open thread as the editors receive it: ranges depend on the editor's state, so each editor resolves them. */
+export type CommentMark = { threadId: string; anchor: Anchor; color: string; active: boolean };
+
+/** Resolves marks against the current text; threads whose text is gone come back in `missing`. */
+export function resolveMarks(marks: CommentMark[], range: (anchor: Anchor) => Range | null) {
+  const highlights: Highlight[] = [];
+  const missing: string[] = [];
+  for (const { anchor, ...mark } of marks) {
+    const r = range(anchor);
+    if (r) highlights.push({ ...r, ...mark });
+    else missing.push(mark.threadId);
+  }
+  return { highlights, missing };
+}
+
+/** Scrolls the page so a passage at these viewport coordinates is in view, if it isn't already. */
+export function reveal(top: number, bottom: number) {
+  if (top >= 64 && bottom <= window.innerHeight - 16) return;
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollBy({ top: top - window.innerHeight / 3, behavior: smooth ? "smooth" : "auto" });
+}
 
 // Decorations only: highlights never touch the Yjs document, so they are not synced or versioned.
 const attrs = (h: Highlight) => ({
@@ -40,7 +61,7 @@ export const CommentHighlights = Extension.create<{ onOpen: (threadId: string) =
       setCommentHighlights:
         (highlights) =>
         ({ tr, dispatch }) => {
-          // No addToHistory meta: y-tiptap would stopCapturing() and split the user's undo steps.
+          // Meta-only transaction: no doc change, so no Yjs ops and no undo entry.
           if (dispatch) tr.setMeta(docKey, highlights);
           return true;
         },
@@ -103,7 +124,8 @@ export function commentHighlights(onOpen: (threadId: string) => void): CMExtensi
   return [
     field,
     EditorView.domEventHandlers({
-      click(event) {
+      click(event, view) {
+        if (!view.state.selection.main.empty) return false; // the user was drag-selecting
         const id = threadAt(event.target);
         if (id) onOpen(id);
       },

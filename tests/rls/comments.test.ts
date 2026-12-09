@@ -72,7 +72,7 @@ it("any member, viewer included, resolves and reopens through set_thread_resolve
 
 it("resolving a thread that was just deleted is a no-op, not an error", async () => {
   const id = await newThread(owner);
-  await owner.client.from("comments").delete().eq("id", id);
+  expect((await owner.client.from("comments").delete().eq("id", id).select()).data).toHaveLength(1);
   expect((await viewer.client.rpc("set_thread_resolved", { p_thread: id, p_resolved: true })).error).toBeNull();
 });
 
@@ -90,6 +90,9 @@ it("refuses blank, 2001-char bodies, anchors on replies, and replies across file
   const other = await newFile("Other");
   const post = (row: object) => editor.client.from("comments").insert(row);
   expect((await post({ file_id: fileId, body: "   ", ...anchor })).error).not.toBeNull();
+  expect((await post({ file_id: fileId, body: "\n\t ", ...anchor })).error).not.toBeNull();
+  expect((await post({ file_id: fileId, body: "ok", ...anchor, quoted_text: "" })).error).not.toBeNull();
+  expect((await post({ file_id: fileId, body: "ok", ...anchor, anchor_start: "A".repeat(1001) })).error).not.toBeNull();
   expect((await post({ file_id: fileId, body: "a".repeat(2001), ...anchor })).error).not.toBeNull();
   expect((await post({ file_id: fileId, body: "ok", ...anchor, quoted_text: "q".repeat(501) })).error).not.toBeNull();
   expect((await post({ file_id: fileId, body: "ok", anchor_start: "AAA=" })).error).not.toBeNull(); // root without full anchor

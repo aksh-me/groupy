@@ -19,12 +19,13 @@ create table public.comments (
   created_at timestamptz not null default now(),
   edited_at timestamptz,
 
-  -- Rule: 1 to 2,000 characters and not just blanks.
-  constraint comments_body_check check (char_length(body) between 1 and 2000 and btrim(body) <> ''),
+  -- Rule: 1 to 2,000 characters and not just blanks (same blank list as is_clean_name: tabs, newlines, Unicode spaces).
+  constraint comments_body_check check (char_length(body) between 1 and 2000 and btrim(body, E' \t\n\r\f\u000b                 　﻿') <> ''),
   constraint comments_quote_check check (char_length(quoted_text) <= 500),
+  constraint comments_anchor_size_check check (char_length(anchor_start) <= 1000 and char_length(anchor_end) <= 1000),
   -- Rule: a reply has no anchor of its own; a root must have all three anchor fields.
   constraint comments_anchor_check check (
-    (thread_id is null and anchor_start is not null and anchor_end is not null and quoted_text is not null)
+    (thread_id is null and anchor_start is not null and anchor_end is not null and char_length(quoted_text) >= 1)
     or (thread_id is not null and anchor_start is null and anchor_end is null and quoted_text is null)
   )
 );
@@ -40,6 +41,9 @@ as $$
 declare
   root public.comments;
 begin
+  if auth.uid() is null then
+    raise exception 'Sign in to comment';
+  end if;
   new.author_id := auth.uid();
   select display_name into new.author_name from public.profiles where id = new.author_id;
   if new.thread_id is not null then

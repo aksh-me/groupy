@@ -5,7 +5,7 @@ import { MAX_COMMENT_LENGTH } from "@groupy/shared";
 import { btn, errorText, textArea } from "@/components/ui";
 import type { Anchor } from "@/lib/collab/anchors";
 import { YOU_COLOR } from "@/lib/collab/colors";
-import { Quote, ThreadCard, enterSends, type CommentsApi, type Viewer } from "./ThreadCard";
+import { Quote, ThreadCard, enterSends, useSend, type CommentsApi, type Viewer } from "./ThreadCard";
 
 export type Draft = { anchor: Anchor; quote: string };
 
@@ -72,17 +72,17 @@ export function CommentsTab({ api, viewer, draft, onDraftDone, active, missing, 
 
 function Composer({ draft, api, mono, onDone }: { draft: Draft; api: CommentsApi; mono: boolean; onDone: (threadId: string | null) => void }) {
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, send] = useSend();
   return (
     <form
       className="rounded-lg border border-line-strong bg-white p-2.5 ring-1 ring-line-strong"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim()) return;
-        setBusy(true);
-        const id = await api.start(draft.anchor, draft.quote, text);
-        setBusy(false);
-        if (id) onDone(id);
+        void send(async () => {
+          const id = await api.start(draft.anchor, draft.quote, text);
+          if (id) onDone(id);
+        });
       }}
     >
       <Quote text={draft.quote} color={YOU_COLOR} mono={mono} />

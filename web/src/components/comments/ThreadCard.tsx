@@ -170,25 +170,46 @@ function MessageMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete: () =
   );
 }
 
-/** Enter sends; Shift+Enter makes a new line. */
+/** Enter sends; Shift+Enter makes a new line. A held-down Enter sends once. */
 export function enterSends(e: React.KeyboardEvent<HTMLTextAreaElement>) {
   if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
   e.preventDefault();
-  e.currentTarget.form?.requestSubmit();
+  if (!e.repeat) e.currentTarget.form?.requestSubmit();
+}
+
+/**
+ * One send at a time: requestSubmit() fires even while the submit button is disabled, so a second
+ * Enter before the first answer would post twice. A ref, because two presses can land in one render.
+ */
+export function useSend() {
+  const sending = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const send = async (run: () => Promise<void>) => {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    try {
+      await run();
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  };
+  return [busy, send] as const;
 }
 
 function EditBox({ row, api, onDone }: { row: CommentRow; api: CommentsApi; onDone: () => void }) {
   const [text, setText] = useState(row.body);
-  const [busy, setBusy] = useState(false);
+  const [busy, send] = useSend();
   return (
     <form
       className="flex w-full flex-col gap-1.5"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
-        setBusy(true);
-        const ok = await api.edit(row.id, text);
-        setBusy(false);
-        if (ok) onDone();
+        if (!text.trim()) return;
+        void send(async () => {
+          if (await api.edit(row.id, text)) onDone();
+        });
       }}
     >
       <textarea
@@ -214,16 +235,16 @@ function EditBox({ row, api, onDone }: { row: CommentRow; api: CommentsApi; onDo
 
 function ReplyBox({ threadId, api }: { threadId: string; api: CommentsApi }) {
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, send] = useSend();
   return (
     <form
       className="mt-2 flex items-end gap-1.5"
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
         if (!text.trim()) return;
-        setBusy(true);
-        if (await api.reply(threadId, text)) setText("");
-        setBusy(false);
+        void send(async () => {
+          if (await api.reply(threadId, text)) setText("");
+        });
       }}
     >
       <textarea

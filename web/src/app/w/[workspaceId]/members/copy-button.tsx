@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { btn } from "@/components/ui";
 
 export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
@@ -12,7 +13,7 @@ export function CopyButton({ text }: { text: string }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="rounded border px-2 py-0.5 text-xs"
+      className={`${btn.smallSecondary} w-16`}
     >
       {copied ? "Copied" : "Copy"}
     </button>

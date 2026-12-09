@@ -1,31 +1,145 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Groupy: "The Group Chat". Ink shell, lilac ground, white sheets.
+   Violet belongs to you alone; teammates get chat colours (see userColor). */
+@theme {
+  --color-ink: #1d1a33;
+  --color-ink-2: #2a2646;
+  --color-ink-3: #38335c;
+  --color-on-ink: #ebe9f8;
+  --color-on-ink-2: #a7a2cf;
+  --color-ground: #f4f2fa;
+  --color-line: #e1ddf0;
+  --color-line-strong: #cbc4e6;
+  --color-text: #1d1a33;
+  --color-text-2: #4a4670;
+  --color-text-3: #6a6690;
+  --color-you: #7c5cff;
+  --color-you-hover: #6b4aee;
+  --color-you-soft: #ece6ff;
+  --color-you-on-ink: #c9bcff;
+  --color-delivered: #2fd0bc;
+  --color-danger: #c4322b;
+  --color-danger-hover: #a92921;
+  --color-danger-soft: #fdecea;
+  --color-warn-soft: #fff4d6;
+  --color-warn-text: #6e4a00;
+
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ground);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
 }
 
-/* Live editor: other people's cursors (TipTap collaboration caret) */
+::selection {
+  background: #d9cfff;
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-you);
+  outline-offset: 2px;
+}
+.on-ink :focus-visible {
+  outline-color: var(--color-you-on-ink);
+}
+
+input,
+select,
+textarea {
+  caret-color: var(--color-you);
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+/* ---------- Live document (TipTap) ---------- */
+.ProseMirror {
+  outline: none;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: #2b2842;
+}
+.ProseMirror > * + * {
+  margin-top: 1rem;
+}
+.ProseMirror h1 {
+  font-size: 2rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  text-wrap: balance;
+}
+.ProseMirror h2 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+  font-weight: 650;
+  color: var(--color-text);
+  margin-top: 2rem;
+  text-wrap: balance;
+}
+.ProseMirror h1 + *,
+.ProseMirror h2 + * {
+  margin-top: 0.5rem;
+}
+.ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+.ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.ProseMirror li > p {
+  margin: 0;
+}
+.ProseMirror li::marker {
+  color: var(--color-text-3);
+}
+.ProseMirror code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--color-ground);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+.ProseMirror pre {
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  padding: 1rem 1.25rem;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+.ProseMirror pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--color-you);
+}
+
+/* Teammates' cursors in a document: a 2px line in their chat colour, name in ink on that colour. */
 .collaboration-carets__caret {
   position: relative;
   margin: 0 -1px;
@@ -36,23 +150,95 @@ body {
 }
 .collaboration-carets__label {
   position: absolute;
-  top: -1.4em;
+  bottom: 100%;
   left: -1px;
-  padding: 0.1rem 0.3rem;
-  border-radius: 3px 3px 3px 0;
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: normal;
+  padding: 0 6px;
+  border-radius: 6px 6px 6px 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 18px;
   white-space: nowrap;
   user-select: none;
 }
 
-/* Document basics (a full typography pass comes later) */
-.ProseMirror h1 { font-size: 1.75rem; font-weight: 700; margin: 0.75rem 0 0.5rem; }
-.ProseMirror h2 { font-size: 1.35rem; font-weight: 700; margin: 0.75rem 0 0.5rem; }
-.ProseMirror p { margin: 0.4rem 0; }
-.ProseMirror ul { list-style: disc; padding-left: 1.5rem; }
-.ProseMirror ol { list-style: decimal; padding-left: 1.5rem; }
-.ProseMirror pre { background: #f5f5f5; padding: 0.75rem; border-radius: 4px; font-family: var(--font-mono), monospace; }
-.ProseMirror img { max-width: 100%; height: auto; }
+.collaboration-carets__label,
+.code-surface .cm-ySelectionInfo {
+  transition: opacity 300ms ease-out;
+}
+.carets-quiet .collaboration-carets__label,
+.carets-quiet .code-surface .cm-ySelectionInfo {
+  opacity: 0;
+}
+.carets-quiet .code-surface .cm-ySelectionCaret:hover > .cm-ySelectionInfo {
+  opacity: 1;
+}
+
+/* ---------- Live code (CodeMirror) ---------- */
+.code-surface {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+.code-surface .cm-editor {
+  flex: 1;
+  min-height: 70vh;
+  font-size: 13.5px;
+  background: #fff;
+}
+.code-surface .cm-editor.cm-focused {
+  outline: none;
+}
+.code-surface .cm-scroller {
+  font-family: var(--font-mono);
+  line-height: 1.65;
+}
+.code-surface .cm-gutters {
+  background: #faf9fd;
+  border-right: 1px solid var(--color-line);
+  color: #9f9ac6;
+}
+.code-surface .cm-activeLineGutter {
+  background: var(--color-you-soft);
+  color: var(--color-text-2);
+}
+.code-surface .cm-activeLine {
+  background: #f8f6fe;
+}
+.code-surface .cm-cursor {
+  border-left-color: var(--color-you);
+  border-left-width: 2px;
+}
+.code-surface .cm-selectionBackground,
+.code-surface .cm-focused .cm-selectionBackground {
+  background: #ddd3ff !important;
+}
+.code-surface .cm-ySelectionInfo {
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 650;
+  padding: 0 6px;
+  border-radius: 6px 6px 6px 0;
+  opacity: 1;
+}
+
+/* The receipt's second check draws in once a change is delivered: the one authored motion. */
+@keyframes receipt-draw {
+  from {
+    stroke-dashoffset: 14;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.receipt-second {
+  stroke-dasharray: 14;
+  animation: receipt-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-second {
+    animation: none;
+  }
+}

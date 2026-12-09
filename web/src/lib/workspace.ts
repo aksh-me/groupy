@@ -2,7 +2,7 @@ import { cache } from "react";
 import type { Role } from "@groupy/shared";
 import { createClient } from "@/lib/supabase/server";
 
-export const ROLE_LABEL: Record<Role, string> = { owner: "Owner", editor: "Editor", viewer: "Viewer" };
+export { ROLE_LABEL } from "@/lib/roles";
 
 export type WorkspaceContext = { userId: string; workspace: { id: string; name: string }; role: Role };
 

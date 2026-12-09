@@ -138,6 +138,29 @@ test("typing while the sync server is unreachable is kept and syncs after it sta
   }
 });
 
+test("a Supabase outage shows Connecting (not 'no access') and the editor recovers by itself", async ({ browser }) => {
+  const url = await newFile("doc", "Outage");
+  await stopSync();
+  // A sync server that can't reach Supabase: every check fails as "temporary".
+  sync = createServer({ port: SYNC_PORT, supabaseUrl: "http://127.0.0.1:9", serviceRoleKey: "key" });
+  await sync.listen();
+  try {
+    const a = await open(browser, alice, url);
+    await expect(a.getByTestId("connection-banner")).toContainText("Connecting");
+    await a.waitForTimeout(4000); // long enough for a refusal to have locked the user out
+    await expect(a.getByTestId("connection-banner")).toContainText("Connecting");
+    await docEditor(a).click();
+    await a.keyboard.type("Typed during the outage");
+    await stopSync();
+    await startSync();
+    await connected(a);
+    const b = await open(browser, bob, url);
+    await expect(docEditor(b)).toContainText("Typed during the outage", { timeout: 30_000 });
+  } finally {
+    if (!sync) await startSync();
+  }
+});
+
 test('image over 5 MB shows "Images must be 5 MB or smaller"', async ({ browser }) => {
   const url = await newFile("doc", "Pictures");
   const a = await open(browser, alice, url);

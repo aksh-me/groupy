@@ -19,7 +19,14 @@ export async function recheckConnections(
     for (const connection of document.getConnections()) {
       const context = connection.context;
       if (workspaceId && context.workspaceId !== workspaceId) continue;
-      const grant = await authorize(context.token, fileId, admin);
+      let grant;
+      try {
+        grant = await authorize(context.token, fileId, admin);
+      } catch (error) {
+        // Couldn't find out (Supabase hiccup): keep the connection and check again next time.
+        console.warn("Access re-check skipped:", (error as Error).message);
+        continue;
+      }
       if (!grant || can(grant.role, "edit") !== can(context.role, "edit")) {
         connection.close(ResetConnection);
       }

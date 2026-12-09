@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch --env-file=../.env.test src/index.ts"
   },
   "dependencies": {
     "@groupy/shared": "*",
@@ -15,6 +16,7 @@
   },
   "devDependencies": {
     "@hocuspocus/provider": "^4.10.0",
-    "@types/node": "^20.19.43"
+    "@types/node": "^20.19.43",
+    "tsx": "^4.23.15"
   }
 }

@@ -23,6 +23,8 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_URL: process.env.SUPABASE_URL ?? "",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY ?? "",
       NEXT_PUBLIC_ENABLE_PASSWORD_LOGIN: "true",
+      // e2e/collab.spec.ts starts the sync server on this port itself.
+      NEXT_PUBLIC_SYNC_URL: "ws://127.0.0.1:1234",
     },
   },
 });

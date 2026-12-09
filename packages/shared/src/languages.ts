@@ -21,3 +21,8 @@ export function languageFromFilename(name: string): Language {
   if (dot <= 0) return "plain";
   return BY_EXTENSION[name.slice(dot + 1).toLowerCase()] ?? "plain";
 }
+
+export const LANGUAGE_LABEL: Record<Language, string> = {
+  python: "Python", javascript: "JavaScript", typescript: "TypeScript", java: "Java", c: "C", cpp: "C++",
+  html: "HTML", css: "CSS", sql: "SQL", markdown: "Markdown", plain: "Plain text",
+};

@@ -19,3 +19,9 @@ it.each([
 ])("%s → %s", (name, language) => {
   expect(languageFromFilename(name)).toBe(language);
 });
+
+it("every language has a display label", async () => {
+  const { LANGUAGE_LABEL } = await import("../src");
+  expect(LANGUAGE_LABEL.cpp).toBe("C++");
+  expect(Object.keys(LANGUAGE_LABEL)).toHaveLength(11);
+});

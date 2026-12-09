@@ -2,7 +2,7 @@
 
 Live collaborative workspaces for student groups: documents and code files that several people edit at the same time, with named cursors, invite links and owner / editor / viewer roles.
 
-**Live site:** _coming soon_
+**Live site:** https://groupy-beige.vercel.app (sign in with Google or GitHub; the sync server sleeps when idle, so the first file you open may take up to a minute to connect)
 
 ## How it's built
 

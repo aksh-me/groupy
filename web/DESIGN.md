@@ -344,7 +344,7 @@ The document is a white sheet, 4px radius, line border, 760px max, prose at 1rem
 
 ### File Panel
 The right-hand column on a file page: 320px wide from `lg` up, white with a left line border, its inside sticky to the top of the screen while the file scrolls. Below `lg` it is a full-height sheet (max 22rem) over the page, closed with an X, floating on the Toast lift shadow.
-- **Tabs:** Comments and Versions, 40px tall, 13px 600 text-3; the selected tab turns text colour with a 2px violet underline, on a line rule. Versions is a placeholder line until Plan 2 part 2.
+- **Tabs:** Comments and Versions, 40px tall, 13px 600 text-3; the selected tab turns text colour with a 2px violet underline, on a line rule. Versions is a placeholder line until version history ships.
 - **Count badge:** on Comments, the number of open threads, shown only above zero. A neutral pill (ground fill, text-2, 11px 600, tabular), not violet: a count is not you.
 
 ### Comment Threads

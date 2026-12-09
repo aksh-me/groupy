@@ -1,0 +1,19 @@
+{
+  "name": "@groupy/sync-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@groupy/shared": "*",
+    "@hocuspocus/server": "^4.10.0",
+    "@supabase/supabase-js": "^2.120.0",
+    "yjs": "^13.6.33"
+  },
+  "devDependencies": {
+    "@hocuspocus/provider": "^4.10.0",
+    "@types/node": "^20.19.43"
+  }
+}

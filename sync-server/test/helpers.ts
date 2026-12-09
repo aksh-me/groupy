@@ -1,0 +1,45 @@
+import { HocuspocusProvider } from "@hocuspocus/provider";
+import * as Y from "yjs";
+import { createServer } from "../src/server";
+
+export { adminClient, createTestUser, deleteTestUsers, workspaceWith, type TestUser } from "../../tests/helpers/users";
+
+/** Starts a sync server on a free port. */
+export async function startServer(options: { recheckMs?: number } = {}) {
+  const server = createServer({
+    port: 0,
+    supabaseUrl: process.env.SUPABASE_URL!,
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    ...options,
+  });
+  await server.listen();
+  return { server, url: `ws://127.0.0.1:${server.address.port}` };
+}
+
+export type Client = { doc: Y.Doc; provider: HocuspocusProvider; status: "authenticated" | "denied"; scope?: string };
+
+/** Connects like a browser would, and resolves once the server has accepted (and synced) or refused us. */
+export function connect(url: string, fileId: string, token: string): Promise<Client> {
+  const doc = new Y.Doc();
+  return new Promise((resolve) => {
+    const provider: HocuspocusProvider = new HocuspocusProvider({
+      url,
+      name: fileId,
+      document: doc,
+      token,
+      onAuthenticationFailed: () => resolve({ doc, provider, status: "denied" }),
+      onSynced: () => resolve({ doc, provider, status: "authenticated", scope: provider.authorizedScope }),
+    });
+  });
+}
+
+/** Polls until `check` is true, or fails after `ms`. */
+export async function waitFor(check: () => boolean | Promise<boolean>, ms = 5000): Promise<void> {
+  const until = Date.now() + ms;
+  while (!(await check())) {
+    if (Date.now() > until) throw new Error("Timed out waiting");
+    await new Promise((r) => setTimeout(r, 50));
+  }
+}
+
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -1,0 +1,12 @@
+{
+  "//": "Browser tests are type-checked separately: they import the sync server, which the website build (Vercel) doesn't install.",
+  "extends": "./tsconfig.json",
+  "include": [
+    "next-env.d.ts",
+    "e2e/**/*.ts",
+    "playwright.config.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

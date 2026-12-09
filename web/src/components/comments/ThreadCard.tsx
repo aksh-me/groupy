@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MAX_COMMENT_LENGTH, type CommentRow, type Thread } from "@groupy/shared";
+import { type CommentRow, type Thread } from "@groupy/shared";
 import { btn, textArea } from "@/components/ui";
 import { authorColor } from "@/lib/collab/colors";
 import { ago } from "@/lib/time";
@@ -216,7 +216,6 @@ function EditBox({ row, api, onDone }: { row: CommentRow; api: CommentsApi; onDo
         aria-label="Edit message"
         autoFocus
         value={text}
-        maxLength={MAX_COMMENT_LENGTH}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => (e.key === "Escape" ? onDone() : enterSends(e))}
         className={textArea}
@@ -252,7 +251,6 @@ function ReplyBox({ threadId, api }: { threadId: string; api: CommentsApi }) {
         placeholder="Reply…"
         rows={1}
         value={text}
-        maxLength={MAX_COMMENT_LENGTH}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={enterSends}
         className={`${textArea} flex-1`}

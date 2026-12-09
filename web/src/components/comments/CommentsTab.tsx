@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { MAX_COMMENT_LENGTH } from "@groupy/shared";
 import { btn, errorText, textArea } from "@/components/ui";
 import type { Anchor } from "@/lib/collab/anchors";
 import { YOU_COLOR } from "@/lib/collab/colors";
@@ -92,7 +91,6 @@ function Composer({ draft, api, mono, onDone }: { draft: Draft; api: CommentsApi
         autoFocus
         rows={2}
         value={text}
-        maxLength={MAX_COMMENT_LENGTH}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => (e.key === "Escape" ? onDone(null) : enterSends(e))}
         className={`${textArea} mt-1.5`}

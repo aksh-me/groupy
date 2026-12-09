@@ -16,20 +16,41 @@ export async function startServer(options: { recheckMs?: number } = {}) {
   return { server, url: `ws://127.0.0.1:${server.address.port}` };
 }
 
-export type Client = { doc: Y.Doc; provider: HocuspocusProvider; status: "authenticated" | "denied"; scope?: string };
+export type Client = {
+  doc: Y.Doc;
+  provider: HocuspocusProvider;
+  status: "authenticated" | "denied";
+  scope?: string;
+  /** Becomes true whenever the server refuses this client, including on a later reconnect. */
+  deniedLater: boolean;
+};
 
 /** Connects like a browser would, and resolves once the server has accepted (and synced) or refused us. */
 export function connect(url: string, fileId: string, token: string): Promise<Client> {
   const doc = new Y.Doc();
   return new Promise((resolve) => {
-    const provider: HocuspocusProvider = new HocuspocusProvider({
+    const client = { doc, status: "denied", deniedLater: false } as Client;
+    client.provider = new HocuspocusProvider({
       url,
       name: fileId,
       document: doc,
       token,
-      onAuthenticationFailed: () => resolve({ doc, provider, status: "denied" }),
-      onSynced: () => resolve({ doc, provider, status: "authenticated", scope: provider.authorizedScope }),
+      onAuthenticationFailed: () => {
+        client.deniedLater = true;
+        resolve(client);
+      },
+      onSynced: () => {
+        client.status = "authenticated";
+        client.scope = client.provider.authorizedScope;
+        resolve(client);
+      },
+      onAuthenticated: () => {
+        client.scope = client.provider.authorizedScope;
+      },
     });
+    // When the server closes a file (access changed), ask again: the answer is "refused" or "read-only".
+    // The browser does the same (web/src/lib/collab/useCollab.ts).
+    client.provider.on("close", () => void client.provider.authenticate());
   });
 }
 

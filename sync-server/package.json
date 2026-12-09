@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "@groupy/shared": "*",
+    "@hocuspocus/common": "^4.10.0",
     "@hocuspocus/server": "^4.10.0",
     "@supabase/supabase-js": "^2.120.0",
     "yjs": "^13.6.33"

@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { adminClient } from "../../tests/helpers/users";
 import { createServer } from "../../sync-server/src/server";
 import { createTestUser, deleteTestUsers, signInAs, type TestUser } from "./helpers";
@@ -39,8 +39,15 @@ async function newFile(kind: "doc" | "code", name: string, language?: string): P
   const { data } = await alice.client.from("files").insert({ workspace_id: ws, kind, name, language }).select("id").single();
   return `/w/${ws}/f/${data!.id}`;
 }
+const contexts: BrowserContext[] = [];
+// Each test's people leave when it ends, so the next test starts with nobody connected.
+test.afterEach(async () => {
+  await Promise.all(contexts.splice(0).map((c) => c.close()));
+});
 async function open(browser: Browser, user: TestUser, url: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
+  const context = await browser.newContext();
+  contexts.push(context);
+  const page = await context.newPage();
   await signInAs(page, user, url);
   return page;
 }

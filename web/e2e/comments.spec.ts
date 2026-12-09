@@ -124,6 +124,8 @@ test("a selection across two paragraphs quotes both lines and highlights both", 
   const card = bubble(a);
   await expect(card).toContainText("First line here");
   await expect(card).toContainText("Second line here");
+  // The quote keeps the paragraph break instead of flattening it to a space.
+  expect(await card.locator(".line-clamp-3").first().innerText()).toContain("First line here\nSecond line here");
   const paragraphs = docEditor(a).locator("p");
   await expect(paragraphs.nth(0).locator("[data-thread]")).toHaveText("First line here");
   await expect(paragraphs.nth(1).locator("[data-thread]")).toHaveText("Second line here");

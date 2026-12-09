@@ -74,7 +74,7 @@ export function ThreadCard({ thread, viewer, api, active, deleted, resolved = fa
 export function Quote({ text, color, mono, deleted = false, onClick }: { text: string; color: string; mono: boolean; deleted?: boolean; onClick?: () => void }) {
   const body = (
     <>
-      <span className={`line-clamp-3 ${mono ? "font-mono text-[11.5px]" : ""}`}>“{text}”</span>
+      <span className={`line-clamp-3 ${mono ? "whitespace-pre-wrap font-mono text-[11.5px]" : "whitespace-pre-line"}`}>“{text}”</span>
       {deleted && <span className="mt-1 inline-block rounded-full bg-warn-soft px-1.5 text-[11px] font-semibold text-warn-text">text was deleted</span>}
     </>
   );

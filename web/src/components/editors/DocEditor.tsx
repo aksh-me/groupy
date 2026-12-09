@@ -92,7 +92,7 @@ export const DocEditor = memo(function DocEditor({ doc, provider, user, readOnly
 
   const comment = () => {
     const { from, to } = editor.state.selection;
-    onComment(docAnchor(editor.state, { from, to }), editor.state.doc.textBetween(from, to, " "));
+    onComment(docAnchor(editor.state, { from, to }), editor.state.doc.textBetween(from, to, "\n"));
     editor.commands.setTextSelection(to); // hides the button, also for viewers (their page never blurs)
   };
   return (

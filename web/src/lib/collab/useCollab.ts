@@ -23,6 +23,7 @@ export function useCollab(fileId: string, user: CollabUser, canEdit: boolean) {
   const [scope, setScope] = useState<string | undefined>();
   const [denied, setDenied] = useState(false);
   const [joined, setJoined] = useState(false);
+  const [synced, setSynced] = useState(0);
 
   useEffect(() => {
     const supabase = createClient();
@@ -44,6 +45,8 @@ export function useCollab(fileId: string, user: CollabUser, canEdit: boolean) {
         setDenied(false);
         setJoined(true);
       },
+      // Counts every (re)sync so the page can re-read data the sync server doesn't hold.
+      onSynced: () => setSynced((n) => n + 1),
       onAuthenticationFailed: ({ reason }) => {
         setJoined(false);
         if (reason !== "temporary") return setDenied(true);
@@ -61,12 +64,17 @@ export function useCollab(fileId: string, user: CollabUser, canEdit: boolean) {
       setJoined(false);
       if (socketUp()) void provider.authenticate();
     });
+    // Send the renewed login to the open socket instead of reconnecting.
+    const { data: authSub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "TOKEN_REFRESHED") void provider.sendToken();
+    });
     provider.setAwarenessField("user", user);
     // The provider opens a socket, so it has to be created in an effect and then handed to render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSession({ doc, provider });
     return () => {
       clearTimeout(retry);
+      authSub.subscription.unsubscribe();
       provider.destroy();
       doc.destroy();
     };
@@ -74,5 +82,5 @@ export function useCollab(fileId: string, user: CollabUser, canEdit: boolean) {
 
   const readOnly = denied || (scope ? scope === "readonly" : !canEdit);
   // "connected" only once the server has let us into the file, not merely when the socket is open.
-  return { ...session, status: joined ? status : status === "connected" ? "connecting" : status, readOnly, denied };
+  return { ...session, status: joined ? status : status === "connected" ? "connecting" : status, readOnly, denied, synced };
 }

@@ -1,0 +1,18 @@
+# Render Blueprint: the Groupy sync server (free plan; it sleeps when idle and wakes in under a minute).
+services:
+  - type: web
+    name: groupy-sync
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci
+    startCommand: npm start -w sync-server
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Set these two in the Render dashboard (groupy-prod project). Never commit them.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

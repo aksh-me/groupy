@@ -64,7 +64,9 @@ export function useComments(fileId: string, provider: HocuspocusProvider | undef
         return result;
       } catch (e) {
         // Our own validation messages are user-facing; database errors get plain words.
-        setError(e instanceof ValidationError ? e.message : failure);
+        const raw = (e as { message?: string } | null)?.message ?? "";
+        // The insert trigger raises this when the thread was deleted while the reply was being written.
+        setError(e instanceof ValidationError ? e.message : raw.includes("Invalid thread") ? "This thread was deleted." : failure);
         return null;
       }
     },

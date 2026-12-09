@@ -342,6 +342,24 @@ Presence chips are 32px 12px-radius squares of initials in the teammate's chat c
 ### Document Sheet and Code Surface
 The document is a white sheet, 4px radius, line border, 760px max, prose at 1rem/1.75; code blocks inside are ink with on-ink text at 6px radius. The code surface is full-bleed white with a Wash gutter, line numbers in a light lilac, the active line on a faint violet tint, a 2px violet cursor and a violet selection.
 
+### File Panel
+The right-hand column on a file page: 320px wide from `lg` up, white with a left line border, its inside sticky to the top of the screen while the file scrolls. Below `lg` it is a full-height sheet (max 22rem) over the page, closed with an X, floating on the Toast lift shadow.
+- **Tabs:** Comments and Versions, 40px tall, 13px 600 text-3; the selected tab turns text colour with a 2px violet underline, on a line rule. Versions is a placeholder line until version history ships.
+- **Count badge:** on Comments, the number of open threads, shown only above zero. A neutral pill (ground fill, text-2, 11px 600, tabular), not violet: a count is not you.
+
+### Comment Threads
+Comments read as a chat in the panel, and the quoted passage is tied to its place in the file.
+- **Thread card:** white, 8px radius, 1px line border, 10px padding, 10px between cards. The active thread takes a line-strong border plus a 1px line-strong ring, never a shadow.
+- **Quote rule:** the thread opens with its passage in curly quotes, 12px text-2, clamped to three lines, behind a 3px left rule in the author's colour. Code quotes are 11.5px Geist Mono. Clicking it selects the thread.
+- **Message bubbles:** 13px ink text in a 12px-radius bubble, at most 85% wide. Your messages are right-aligned on Violet Wash, labelled "You". A teammate's are left-aligned on their chat colour at 20% alpha, labelled with their name in bold. Above each bubble: name, `·`, tabular relative time, "(edited)" if changed, then a `⋯` menu (Edit message for yours, Delete message for yours or the owner's).
+- **Former member:** an author who has left (or was removed) has no chat colour. Their bubble is lilac ground, their quote rule and a leading 8px dot are on-ink-2 grey, and their name stays.
+- **Deleted tag:** when a thread's text is gone from the file, its quote gains a "text was deleted" pill (warn-soft, warn-text, 11px 600).
+- **Actions:** a reply box with Reply and Resolve (small secondary buttons) closes each open card; resolved threads fold under a "▸ N resolved" toggle and show Reopen instead. Deleting a thread asks "Delete this thread and its replies?" in a ground-filled strip with a solid danger button. Enter sends, Shift+Enter breaks the line.
+- **New comment:** a card with a line-strong border and ring, quoting the selection with a violet rule, a two-row field and Cancel / Comment.
+- **Comment button:** floats by a text selection: 32px (44px on touch), ink with white 13px 600 text and a bubble icon, on the Toast lift shadow.
+- **In the file:** a commented passage is tinted with its author's colour at 20% and underlined 2px in that colour; the active thread's tint rises to 40%. Highlights are decorations only: not synced, not versioned.
+- **Empty and loading:** "No comments yet. Select text and press Comment to start one." and "Loading comments…" in 13px.
+
 ## Do's and Don'ts
 
 ### Do:

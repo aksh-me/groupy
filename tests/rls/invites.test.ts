@@ -64,7 +64,8 @@ it("unknown token is refused", async () => {
 
 it("expired invite is refused", async () => {
   const token = await newInvite();
-  await adminClient().from("invites").update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq("token", token);
+  // An hour back, not a second: this machine's clock may differ from the database's.
+  await adminClient().from("invites").update({ expires_at: new Date(Date.now() - 60 * 60 * 1000).toISOString() }).eq("token", token);
   await owner.client.from("memberships").delete().eq("workspace_id", ws).eq("user_id", joinerA.id);
   const { error } = await joinerA.client.rpc("accept_invite", { p_token: token });
   expect(error?.message).toContain("Invite has expired");

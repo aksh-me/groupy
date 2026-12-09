@@ -16,6 +16,15 @@ export function userColor(userId: string, memberIds: string[] = []): { color: st
 }
 
 export const YOU_COLOR = "#7c5cff";
+/** on-ink-2: people who have left the workspace. */
+export const FORMER_COLOR = "#a7a2cf";
+
+/** A comment author's colour as you see it: violet for you, grey for former members, else their chat colour. */
+export function authorColor(authorId: string | null, meId: string, memberIds: string[]): string {
+  if (authorId === meId) return YOU_COLOR;
+  if (!authorId || !memberIds.includes(authorId)) return FORMER_COLOR;
+  return userColor(authorId, memberIds).color;
+}
 
 /** Up to two initials: "Maya Chen" → "MC". */
 export function initials(name: string): string {

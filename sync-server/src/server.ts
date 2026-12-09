@@ -2,7 +2,8 @@ import type { Duplex } from "node:stream";
 import { Server } from "@hocuspocus/server";
 import * as Y from "yjs";
 import { createClient } from "@supabase/supabase-js";
-import { can } from "@groupy/shared";
+import { ResetConnection } from "@hocuspocus/common";
+import { can, COMMENTS_CHANGED } from "@groupy/shared";
 import { authorize, TemporaryError, type Grant } from "./auth";
 import { loadState, saveState } from "./persistence";
 import { watchAccess } from "./revocation";
@@ -52,6 +53,21 @@ export function createServer(options: ServerOptions): Server<ConnectionContext> 
       if (!grant) throw new Error("Not allowed to open this file");
       connectionConfig.readOnly = !can(grant.role, "edit");
       return { ...grant, token };
+    },
+    // A "comments changed" ping is passed on to everyone else in the file; anything else is ignored.
+    async onStateless({ payload, document, connection }) {
+      if (payload === COMMENTS_CHANGED) document.broadcastStateless(payload, (c) => c !== connection);
+    },
+    // The browser sends a renewed login every hour. Keep it if it is the same person, so the periodic check passes.
+    async onTokenSync({ token, connection, documentName }) {
+      try {
+        const grant = await authorize(token, documentName, admin);
+        if (grant?.userId === connection.context.userId) connection.context.token = token;
+        else connection.close(ResetConnection);
+      } catch (error) {
+        // A hiccup talking to Supabase keeps the old token; the next renewal will try again.
+        if (!(error instanceof TemporaryError)) throw error;
+      }
     },
     async onLoadDocument({ documentName, document }) {
       const state = await loadState(admin, documentName);

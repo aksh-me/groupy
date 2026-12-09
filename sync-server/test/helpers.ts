@@ -30,7 +30,7 @@ export type Client = {
 };
 
 /** Connects like a browser would, and resolves once the server has accepted (and synced) or refused us. */
-export function connect(url: string, fileId: string, token: string): Promise<Client> {
+export function connect(url: string, fileId: string, token: string, onStateless?: (payload: string) => void): Promise<Client> {
   const doc = new Y.Doc();
   return new Promise((resolve) => {
     const client = { doc, status: "denied", deniedLater: false, closes: 0 } as Client;
@@ -39,6 +39,7 @@ export function connect(url: string, fileId: string, token: string): Promise<Cli
       name: fileId,
       document: doc,
       token,
+      onStateless: ({ payload }) => onStateless?.(payload),
       onAuthenticationFailed: ({ reason }) => {
         client.deniedLater = true;
         client.reason = reason;

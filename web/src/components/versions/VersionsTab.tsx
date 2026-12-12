@@ -75,9 +75,9 @@ function SaveForm({ api, ready }: { api: VersionsApi; ready: boolean }) {
         placeholder="Name this version"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        className={`${input} h-8 min-w-0 flex-1 px-2.5 text-[13px]`}
+        className={`${input} min-w-0 flex-1`}
       />
-      <button type="submit" className={btn.smallPrimary} disabled={busy || !ready || !name.trim()}>
+      <button type="submit" className={btn.primary} disabled={busy || !ready || !name.trim()}>
         Save version
       </button>
     </form>

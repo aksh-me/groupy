@@ -24,6 +24,13 @@
   --color-danger-soft: #fdecea;
   --color-warn-soft: #fff4d6;
   --color-warn-text: #6e4a00;
+  /* Only the version comparison uses these: removed and added lines, the changed words in them, and their signs. */
+  --color-diff-del: #fdecea;
+  --color-diff-del-word: #f6c2bd;
+  --color-diff-del-text: #a92921;
+  --color-diff-add: #e3f6ea;
+  --color-diff-add-word: #b7e6c6;
+  --color-diff-add-text: #1a6b3b;
 
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;

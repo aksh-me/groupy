@@ -36,7 +36,7 @@ const LANGUAGE: Record<Language, () => Extension> = {
   plain: () => [],
 };
 
-// Groupy's code colours. No red or green: those are saved for Plan 2's added/removed diff.
+// Groupy's code colours. No red or green: those belong to the version comparison.
 const groupyHighlight = HighlightStyle.define([
   { tag: [t.keyword, t.controlKeyword, t.moduleKeyword, t.operatorKeyword, t.definitionKeyword], color: "#6b4aee", fontWeight: "600" },
   { tag: [t.string, t.special(t.string), t.regexp], color: "#8a5a00" },

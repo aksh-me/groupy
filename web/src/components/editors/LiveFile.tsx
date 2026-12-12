@@ -8,6 +8,7 @@ import { TopBar } from "@/components/TopBar";
 import { CommentsTab, type Draft } from "@/components/comments/CommentsTab";
 import { FilePanel, PANEL_ID, type PanelTab } from "@/components/comments/FilePanel";
 import { useComments } from "@/components/comments/useComments";
+import { Comparison } from "@/components/versions/Comparison";
 import { useVersions } from "@/components/versions/useVersions";
 import { VersionsTab } from "@/components/versions/VersionsTab";
 import type { Anchor } from "@/lib/collab/anchors";
@@ -49,6 +50,8 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
   const [active, setActive] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
+  // Two versions shown in the editor's place; `right` null is the current text.
+  const [comparison, setComparison] = useState<{ left: string; right: string | null } | null>(null);
   const [tab, setTab] = useState<PanelTab>("comments");
   // Open by default on wide screens until the user toggles it.
   const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
@@ -78,10 +81,22 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
     setChoice(true);
   }, []);
   const onMissing = useCallback((ids: string[]) => setMissing((prev) => (prev.join() === ids.join() ? prev : ids)), []);
+  // A thread's highlight is in the editor, so choosing one leaves the comparison.
+  const selectThread = useCallback((threadId: string) => {
+    setActive(threadId);
+    setComparison(null);
+  }, []);
   const draftDone = useCallback((threadId: string | null) => {
     setDraft(null);
-    if (threadId) setActive(threadId);
-  }, []);
+    if (threadId) selectThread(threadId);
+  }, [selectThread]);
+  /** Puts a version on the older side. The newer side stays if it still is newer, else it becomes the current text. */
+  function compare(left: string) {
+    const age = (id: string) => versions.list.findIndex((v) => v.id === id); // newest first
+    const right = comparison?.right;
+    setComparison({ left, right: right && age(right) < age(left) ? right : null });
+    if (!matchMedia(COLUMN).matches) setChoice(false); // the panel covers the page there
+  }
   const editorProps = { marks, onOpenThread: showThread, onComment: startComment, onMissing };
 
   return (
@@ -112,21 +127,36 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
 
       <div className="flex flex-1">
         <div ref={surface} className="flex min-w-0 flex-1 flex-col">
-          {doc && provider && kind === "doc" && (
-            <DocEditor doc={doc} provider={provider} user={user} readOnly={readOnly} workspaceId={workspace.id} label={name} {...editorProps} />
+          {doc && comparison && (
+            <Comparison
+              doc={doc}
+              kind={kind}
+              ready={synced > 0}
+              list={versions.list}
+              load={versions.load}
+              {...comparison}
+              onRight={(right) => setComparison({ ...comparison, right })}
+              onClose={() => setComparison(null)}
+            />
           )}
-          {doc && provider && kind === "code" && (
-            <div className="flex flex-1 flex-col">
-              <div className="sticky top-0 z-10 flex h-12 items-center gap-3 border-b border-line bg-white px-4 text-sm sm:px-6">
-                <span className="flex items-center gap-2 font-semibold text-text-2">
-                  <FileIcon kind="code" />
-                  {LANGUAGE_LABEL[language]}
-                </span>
-                {readOnly && <ViewOnly />}
+          {/* Hidden, not removed, while comparing: removing the editor would lose its undo history. */}
+          <div className={comparison ? "hidden" : "contents"}>
+            {doc && provider && kind === "doc" && (
+              <DocEditor doc={doc} provider={provider} user={user} readOnly={readOnly} workspaceId={workspace.id} label={name} {...editorProps} />
+            )}
+            {doc && provider && kind === "code" && (
+              <div className="flex flex-1 flex-col">
+                <div className="sticky top-0 z-10 flex h-12 items-center gap-3 border-b border-line bg-white px-4 text-sm sm:px-6">
+                  <span className="flex items-center gap-2 font-semibold text-text-2">
+                    <FileIcon kind="code" />
+                    {LANGUAGE_LABEL[language]}
+                  </span>
+                  {readOnly && <ViewOnly />}
+                </div>
+                <CodeEditor doc={doc} provider={provider} language={language} readOnly={readOnly} label={name} {...editorProps} />
               </div>
-              <CodeEditor doc={doc} provider={provider} language={language} readOnly={readOnly} label={name} {...editorProps} />
-            </div>
-          )}
+            )}
+          </div>
         </div>
         {panelOpen && (
           <FilePanel tab={tab} onTab={setTab} openCount={comments.open.length} onClose={() => setChoice(false)}>
@@ -139,10 +169,17 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
                 active={active}
                 // Before the first sync every anchor looks deleted.
                 missing={synced ? missing : []}
-                onSelect={setActive}
+                onSelect={selectThread}
               />
             ) : (
-              <VersionsTab api={versions} viewer={{ meId: me.id, memberIds }} canEdit={!readOnly} ready={synced > 0} comparing={[]} onCompare={() => {}} />
+              <VersionsTab
+                api={versions}
+                viewer={{ meId: me.id, memberIds }}
+                canEdit={!readOnly}
+                ready={synced > 0}
+                comparing={comparison ? [comparison.left, comparison.right ?? "current"] : []}
+                onCompare={compare}
+              />
             )}
           </FilePanel>
         )}
@@ -152,6 +189,7 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
 }
 
 const WIDE = "(min-width: 1280px)";
+const COLUMN = "(min-width: 1024px)"; // from here up the panel is a column beside the page (Tailwind's lg)
 function subscribeWide(change: () => void) {
   const query = matchMedia(WIDE);
   query.addEventListener("change", change);

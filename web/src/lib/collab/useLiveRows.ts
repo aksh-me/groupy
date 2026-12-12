@@ -22,7 +22,9 @@ export function useLiveRows<Row>(
 ) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // Kept apart, so a re-read in the background doesn't wipe the answer to something the person just did.
+  const [writeError, setWriteError] = useState<string | null>(null);
   const latest = useRef(0); // drops answers from reads that were overtaken by a newer one
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -30,10 +32,10 @@ export function useLiveRows<Row>(
     const n = ++latest.current;
     const { data, error } = await load();
     if (n !== latest.current) return;
-    if (error) setError(`Couldn't load ${what}. Try again in a moment.`);
+    if (error) setLoadError(`Couldn't load ${what}. Try again in a moment.`);
     else {
       setRows(data as Row[]);
-      setError(null);
+      setLoadError(null);
     }
     setLoading(false);
   }, [load, what]);
@@ -64,7 +66,7 @@ export function useLiveRows<Row>(
   // Runs a write; on success re-reads and pings teammates. Failures become `error`, never exceptions.
   const write = useCallback(
     async <T,>(run: () => Promise<T>, failure: string): Promise<T | null> => {
-      setError(null);
+      setWriteError(null);
       try {
         const result = await run();
         await read();
@@ -73,12 +75,12 @@ export function useLiveRows<Row>(
         } catch {} // the write is saved; a failed ping only delays teammates until their next sync
         return result;
       } catch (e) {
-        setError(e instanceof UserError ? e.message : failure);
+        setWriteError(e instanceof UserError ? e.message : failure);
         return null;
       }
     },
     [read, provider],
   );
 
-  return { rows, loading, error, write };
+  return { rows, loading, error: writeError ?? loadError, write };
 }

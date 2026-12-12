@@ -179,6 +179,8 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
                 ready={synced > 0}
                 comparing={comparison ? [comparison.left, comparison.right ?? "current"] : []}
                 onCompare={compare}
+                connected={status === "connected" && synced > 0}
+                onRestored={() => setComparison(null)}
               />
             )}
           </FilePanel>

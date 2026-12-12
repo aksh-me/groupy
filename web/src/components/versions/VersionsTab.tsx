@@ -17,18 +17,34 @@ type Props = {
   /** Ids of the versions on screen in the comparison; "current" stands for the current text. */
   comparing: string[];
   onCompare: (id: string) => void;
+  /** Restoring needs the live file, so it waits for the connection. */
+  connected: boolean;
+  onRestored: () => void;
 };
 
 /** Save a named version, then the list: the current text first, then saved versions, newest first. */
-export function VersionsTab({ api, viewer, canEdit, ready, comparing, onCompare }: Props) {
+export function VersionsTab({ api, viewer, canEdit, ready, comparing, onCompare, connected, onRestored }: Props) {
   const { list, loading, error } = api;
+  const [restored, setRestored] = useState<string | null>(null);
+  async function restore(version: VersionRow) {
+    setRestored(null);
+    if (!(await api.restore(version))) return;
+    setRestored(version.name);
+    onRestored();
+  }
   return (
     <div className="flex flex-col gap-2.5 p-3">
-      {error && (
-        <p role="alert" className={`${errorText} text-[13px]`}>
-          {error}
+      {/* Stays in view when the list is scrolled: the answer to a button far down the list appears here. */}
+      <div className="sticky top-0 z-10 -mx-3 -mt-3 bg-white px-3 text-[13px] *:py-2">
+        {error && (
+          <p role="alert" className={errorText}>
+            {error}
+          </p>
+        )}
+        <p role="status" className={restored && !error ? "font-medium text-text-2" : "sr-only"}>
+          {restored && `Restored “${restored}”.`}
         </p>
-      )}
+      </div>
       {canEdit && <SaveForm api={api} ready={ready} />}
       <ul className="flex flex-col gap-2">
         <li className={card(comparing.includes("current"))}>
@@ -43,6 +59,8 @@ export function VersionsTab({ api, viewer, canEdit, ready, comparing, onCompare 
             canEdit={canEdit}
             comparing={comparing.includes(version.id)}
             onCompare={() => onCompare(version.id)}
+            connected={connected}
+            onRestore={() => restore(version)}
           />
         ))}
       </ul>
@@ -84,14 +102,18 @@ function SaveForm({ api, ready }: { api: VersionsApi; ready: boolean }) {
   );
 }
 
-function Row({ version, viewer, canEdit, comparing, onCompare }: {
+function Row({ version, viewer, canEdit, comparing, onCompare, connected, onRestore }: {
   version: VersionRow;
   viewer: Props["viewer"];
   canEdit: boolean;
   comparing: boolean;
   onCompare: () => void;
+  connected: boolean;
+  onRestore: () => Promise<void>;
 }) {
   const nameId = useId();
+  const [confirming, setConfirming] = useState(false);
+  const [busy, send] = useSend();
   return (
     <li className={card(comparing)}>
       <p id={nameId} className="text-[13px] font-bold wrap-break-word text-text">
@@ -110,16 +132,41 @@ function Row({ version, viewer, canEdit, comparing, onCompare }: {
         </time>
         {version.is_automatic && <Tag>automatic</Tag>}
       </Meta>
-      <div className="mt-2 flex gap-1.5">
-        <button type="button" aria-describedby={nameId} className={btn.smallSecondary} onClick={onCompare}>
-          Compare
-        </button>
-        {canEdit && (
-          <button type="button" aria-describedby={nameId} className={btn.smallSecondary} disabled>
+      {confirming && canEdit ? (
+        <div role="group" aria-labelledby={nameId} className="mt-2 flex flex-wrap items-center gap-1.5 rounded-md bg-ground p-2">
+          <p id={`${nameId}-question`} className="basis-full text-[13px] font-medium text-text">
+            Restore this version? The current text is saved first.
+          </p>
+          <button
+            type="button"
+            aria-describedby={`${nameId}-question`}
+            className={btn.smallPrimary}
+            disabled={busy || !connected}
+            onClick={() =>
+              void send(async () => {
+                await onRestore();
+                setConfirming(false);
+              })
+            }
+          >
             Restore
           </button>
-        )}
-      </div>
+          <button type="button" autoFocus aria-describedby={`${nameId}-question`} className={btn.smallSecondary} disabled={busy} onClick={() => setConfirming(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <div className="mt-2 flex gap-1.5">
+          <button type="button" aria-describedby={nameId} className={btn.smallSecondary} onClick={onCompare}>
+            Compare
+          </button>
+          {canEdit && (
+            <button type="button" aria-describedby={nameId} className={btn.smallSecondary} disabled={!connected} onClick={() => setConfirming(true)}>
+              Restore
+            </button>
+          )}
+        </div>
+      )}
     </li>
   );
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { DeliveredChecks } from "@/components/editors/Receipt";
 import { safeNext } from "@/lib/safe-next";
@@ -30,6 +31,17 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             initialError={error ? "Sign-in didn't finish. Please try again." : null}
             passwordLogin={process.env.NEXT_PUBLIC_ENABLE_PASSWORD_LOGIN === "true"}
           />
+          <p className="text-[13px] text-text-3">
+            By signing in you agree to the{" "}
+            <Link href="/terms" className="rounded-sm font-medium text-text-2 underline underline-offset-2 hover:text-text">
+              Terms
+            </Link>
+            . What Groupy keeps about you is on the{" "}
+            <Link href="/privacy" className="rounded-sm font-medium text-text-2 underline underline-offset-2 hover:text-text">
+              Privacy
+            </Link>{" "}
+            page.
+          </p>
         </div>
       </main>
     </div>

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/sign-in", "/auth/"];
+const PUBLIC_PATHS = ["/sign-in", "/auth/", "/privacy", "/terms"];
 
 // Runs before every page: refreshes the login cookie and sends signed-out visitors to sign-in.
 // The real access checks happen in the database (row-level security); this is only for a smooth redirect.

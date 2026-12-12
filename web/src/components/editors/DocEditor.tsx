@@ -3,8 +3,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu, type BubbleMenuProps } from "@tiptap/react/menus";
-import StarterKit from "@tiptap/starter-kit";
-import Image from "@tiptap/extension-image";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import type * as Y from "yjs";
@@ -14,6 +12,7 @@ import { uploadImage } from "@/lib/images";
 import { docAnchor, docRange, type Anchor } from "@/lib/collab/anchors";
 import { CommentButton } from "@/components/comments/CommentButton";
 import { ViewOnly } from "./ViewOnly";
+import { docExtensions } from "./doc-extensions";
 import { CommentHighlights, resolveMarks, reveal, type CommentMark } from "./comment-highlights";
 import type { CollabUser } from "@/lib/collab/useCollab";
 
@@ -40,9 +39,7 @@ export const DocEditor = memo(function DocEditor({ doc, provider, user, readOnly
       immediatelyRender: false,
       editable: !readOnly,
       extensions: [
-        // Yjs keeps its own undo history, so the editor's built-in one is turned off.
-        StarterKit.configure({ undoRedo: false }),
-        Image,
+        ...docExtensions,
         Collaboration.configure({ document: doc, field: "content" }),
         CollaborationCaret.configure({ provider, user }),
         CommentHighlights.configure({ onOpen: onOpenThread }),

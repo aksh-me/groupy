@@ -18,6 +18,16 @@ test("OAuth buttons are present", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Continue with GitHub" })).toBeVisible();
 });
 
+test("the privacy and terms pages open without signing in", async ({ page }) => {
+  await page.goto("/sign-in");
+  for (const [link, heading] of [["Privacy", "Privacy"], ["Terms", "Terms of use"]] as const) {
+    await page.getByRole("link", { name: link }).click();
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await page.getByRole("link", { name: "Groupy home" }).click();
+    await expect(page).toHaveURL(/\/sign-in/);
+  }
+});
+
 test("password sign-in lands on workspaces and shows the name", async ({ page }) => {
   await signInAs(page, user);
   await expect(page.getByRole("heading", { name: "Your workspaces" })).toBeVisible();

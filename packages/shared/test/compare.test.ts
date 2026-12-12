@@ -93,3 +93,14 @@ it("always arrives at the other text, whatever the two texts are", () => {
     expect(applyAll(from, to), JSON.stringify([from, to])).toBe(to);
   }
 });
+
+it("stops marking words once a comparison gets huge, so the page doesn't freeze", () => {
+  const line = (word: string, i: number) => `${word} sentence number ${i} about the same thing`;
+  const text = (word: string, n: number) => Array.from({ length: n }, (_, i) => line(word, i)).join("\n");
+  expect(marked(text("old", 3), text("new", 3))[0]).toEqual(["del", ["old"]]);
+  const huge = marked(text("old", 5_000), text("new", 5_000));
+  expect(huge).toHaveLength(10_000);
+  expect(huge[0]).toEqual(["del", ["old"]]);
+  expect(huge[4_999]).toEqual(["del", []]);
+  expect(huge[9_999]).toEqual(["add", []]);
+});

@@ -6,6 +6,8 @@ export type DiffRow = { kind: "same" | "del" | "add"; oldNo?: number; newNo?: nu
 export type DiffBlock = { folded: boolean; rows: DiffRow[] };
 
 const MAX_UNFOLDED = 3;
+// Marking words takes about 2 ms per 1,000 characters. Past this much changed text, lines are only red or green.
+const MAX_MARKED = 100_000;
 
 /** Compares two texts line by line, marking the changed words inside changed lines. */
 export function compareTexts(older: string, newer: string): { blocks: DiffBlock[]; added: number; removed: number } {
@@ -17,7 +19,7 @@ export function compareTexts(older: string, newer: string): { blocks: DiffBlock[
   ];
 
   const blocks: DiffBlock[] = [];
-  let [oldNo, newNo, added, removed] = [0, 0, 0, 0];
+  let [oldNo, newNo, added, removed, marked] = [0, 0, 0, 0, 0];
   changes.forEach((change, i) => {
     if (!change.added && !change.removed) {
       const rows = change.value.map((text): DiffRow => ({ kind: "same", oldNo: ++oldNo, newNo: ++newNo, parts: [{ text, changed: false }] }));
@@ -31,7 +33,9 @@ export function compareTexts(older: string, newer: string): { blocks: DiffBlock[
     const adds = change.added ? change.value : next?.added ? next.value : [];
     const words = dels.map((line, n) => {
       const replacement = adds[n];
-      return replacement === undefined ? null : changedWords(line, replacement);
+      if (replacement === undefined) return null;
+      marked += line.length + replacement.length;
+      return marked > MAX_MARKED ? null : changedWords(line, replacement);
     });
     blocks.push({
       folded: false,

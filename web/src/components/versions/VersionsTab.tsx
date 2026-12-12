@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { VersionRow } from "@groupy/shared";
 import { useSend } from "@/components/comments/ThreadCard";
 import { btn, errorText, input } from "@/components/ui";
@@ -114,6 +114,13 @@ function Row({ version, viewer, canEdit, comparing, onCompare, connected, onRest
   const nameId = useId();
   const [confirming, setConfirming] = useState(false);
   const [busy, send] = useSend();
+  const restoreButton = useRef<HTMLButtonElement>(null);
+  const asked = useRef(false);
+  // The question's buttons disappear with it. Unless the person moved on, the keyboard goes back to where it was.
+  useEffect(() => {
+    if (asked.current && !confirming && document.activeElement === document.body) restoreButton.current?.focus();
+    asked.current = confirming;
+  }, [confirming]);
   return (
     <li className={card(comparing)}>
       <p id={nameId} className="text-[13px] font-bold wrap-break-word text-text">
@@ -161,7 +168,7 @@ function Row({ version, viewer, canEdit, comparing, onCompare, connected, onRest
             Compare
           </button>
           {canEdit && (
-            <button type="button" aria-describedby={nameId} className={btn.smallSecondary} disabled={!connected} onClick={() => setConfirming(true)}>
+            <button ref={restoreButton} type="button" aria-describedby={nameId} className={btn.smallSecondary} disabled={!connected} onClick={() => setConfirming(true)}>
               Restore
             </button>
           )}

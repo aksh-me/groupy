@@ -231,7 +231,7 @@ test("formatting-only changes say so", async ({ browser }) => {
   await a.getByRole("button", { name: "Bold" }).click();
   await expect(docEditor(a).locator("strong")).toHaveText("Plain words");
   await compare(a, "Draft 1");
-  await expect(comparison(a)).toContainText("The text is the same. Formatting like bold and links isn't compared.");
+  await expect(comparison(a)).toContainText("The text is the same. Formatting, links and swapped images aren't compared.");
 });
 
 test("code compares too, keeping its indentation", async ({ browser }) => {
@@ -258,6 +258,45 @@ test("on a phone, Compare closes the panel so the comparison shows", async ({ br
   await compare(a, "Draft 1");
   await expect(panel(a)).toBeHidden();
   await expect(comparison(a).getByRole("button", { name: "Back to editing" })).toBeInViewport();
+});
+
+test("a version that didn't load can be tried again", async ({ browser }) => {
+  const a = await open(browser, alice, await newFile("doc", "C8"));
+  await retype(a, docEditor(a), "Old words");
+  await versionsTab(a);
+  await saveVersion(a, "Draft 1");
+  await retype(a, docEditor(a), "New words");
+  let broken = true;
+  await a.route(/\/rest\/v1\/versions\?select=content/, (route) =>
+    broken ? route.fulfill({ status: 500, json: { message: "boom" } }) : route.continue(),
+  );
+  await compare(a, "Draft 1");
+  await expect(comparison(a).getByRole("alert")).toContainText("Couldn't load this version.");
+  broken = false;
+  await comparison(a).getByRole("button", { name: "Try again" }).click();
+  await expect(changed(a, "del")).toContainText("Old words");
+  await expect(comparison(a)).toBeFocused();
+});
+
+test("the keyboard follows into the comparison and back to the text", async ({ browser }) => {
+  const a = await open(browser, alice, await newFile("doc", "C9"));
+  await retype(a, docEditor(a), "Some words");
+  await versionsTab(a);
+  await saveVersion(a, "Draft 1");
+  await row(a, "Draft 1").getByRole("button", { name: "Compare" }).press("Enter");
+  await expect(comparison(a)).toBeFocused();
+  await comparison(a).getByRole("button", { name: "Back to editing" }).press("Enter");
+  await expect(docEditor(a)).toBeFocused();
+  await a.keyboard.press("ControlOrMeta+End");
+  await a.keyboard.type(" more");
+  await expectText(docEditor(a), "Some words more");
+
+  // On a phone the panel closes, and its Compare button with it.
+  await a.setViewportSize({ width: 390, height: 844 });
+  await a.getByRole("button", { name: /^Comments/ }).click();
+  await row(a, "Draft 1").getByRole("button", { name: "Compare" }).press("Enter");
+  await expect(panel(a)).toBeHidden();
+  await expect(comparison(a)).toBeFocused();
 });
 
 test("the diff colours stay out of the code highlight palette", () => {
@@ -434,6 +473,9 @@ test("if a teammate types while the current text is being saved, nothing is over
   release();
   await expect(panel(a).getByRole("alert")).toContainText("nothing was restored");
   for (const page of [a, b]) await expectText(docEditor(page), "New text wait");
+  // The copy was saved before the restore stopped, so everyone sees it.
+  await versionsTab(b);
+  for (const page of [a, b]) await expect(row(page, 'Before restoring "Draft 1"')).toBeVisible();
 });
 
 test("if the current text can't be saved, nothing is restored", async ({ browser }) => {
@@ -455,6 +497,42 @@ test("if the current text can't be saved, nothing is restored", async ({ browser
   await saveVersion(b, "Bob's version");
   await expect(row(a, "Bob's version")).toBeVisible();
   await expect(panel(a).getByRole("alert")).toHaveText("Couldn't save the current text first, so nothing was restored.");
+});
+
+test("a slow version list doesn't hold up a restore", async ({ browser }) => {
+  const a = await open(browser, alice, await newFile("doc", "R8a"));
+  await retype(a, docEditor(a), "Old text");
+  await versionsTab(a);
+  await saveVersion(a, "Draft 1");
+  await retype(a, docEditor(a), "New text");
+  // Once the safety copy is saved, the list never answers: waiting for it would give teammates more time to type.
+  let copied = false;
+  await a.route("**/rest/v1/versions*", async (route) => {
+    if (route.request().method() === "POST") copied = true;
+    else if (copied) return;
+    await route.continue();
+  });
+  await restore(a, "Draft 1");
+  await expectText(docEditor(a), "Old text");
+});
+
+test("the keyboard stays on the version after Cancel and after Restore", async ({ browser }) => {
+  const a = await open(browser, alice, await newFile("doc", "R8c"));
+  await retype(a, docEditor(a), "Old text");
+  await versionsTab(a);
+  await saveVersion(a, "Draft 1");
+  await retype(a, docEditor(a), "New text");
+  await restoreButton(a, "Draft 1").press("Enter");
+  await expect(row(a, "Draft 1").getByRole("button", { name: "Cancel" })).toBeFocused();
+  await a.keyboard.press("Enter");
+  await expect(restoreButton(a, "Draft 1")).toBeFocused();
+  await a.keyboard.press("Enter");
+  await expect(row(a, "Draft 1").getByRole("button", { name: "Cancel" })).toBeFocused();
+  await a.keyboard.press("Shift+Tab");
+  await a.keyboard.press("Enter");
+  await expectText(docEditor(a), "Old text");
+  await expect(row(a, "Draft 1").getByRole("button", { name: "Compare" })).toBeVisible();
+  await expect(restoreButton(a, "Draft 1")).toBeFocused();
 });
 
 test("a file too big to save says so instead of restoring", async ({ browser }) => {

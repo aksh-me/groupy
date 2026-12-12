@@ -7,7 +7,7 @@ type Props = {
   onTab: (tab: PanelTab) => void;
   openCount: number;
   onClose: () => void;
-  children: React.ReactNode; // the Comments tab
+  children: React.ReactNode; // the open tab's content
 };
 
 export const PANEL_ID = "file-panel";
@@ -58,7 +58,7 @@ export function FilePanel({ tab, onTab, openCount, onClose, children }: Props) {
           </button>
         </div>
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`panel-tab-${tab}`} className="min-h-0 flex-1 overflow-y-auto">
-          {tab === "comments" ? children : <p className="p-4 text-[13px] text-text-2">Saved versions arrive in the next update.</p>}
+          {children}
         </div>
       </div>
     </aside>

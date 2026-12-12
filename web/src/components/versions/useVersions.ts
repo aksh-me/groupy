@@ -54,7 +54,7 @@ export function useVersions(fileId: string, kind: FileKind, doc: Y.Doc | undefin
         // Before the first sync the page is empty, and saving would keep that emptiness.
         if (!doc || synced === 0) throw new UserError("The file is still loading. Try again in a moment.");
         try {
-          await insert(takeSnapshot(doc, kind), validateName(name), false);
+          await insert(takeSnapshot(doc, kind), valid(name), false);
         } catch (e) {
           if ((e as Error).message.includes("versions_size_check")) {
             throw new UserError("This file is too big to save as a version. The limit is 1 MB of text.");
@@ -91,6 +91,15 @@ export function useVersions(fileId: string, kind: FileKind, doc: Y.Doc | undefin
   );
 
   return { list, loading, error, save, load, restore };
+}
+
+/** Trims and checks a name, rethrowing the shared message as a UserError so it reaches the user as written. */
+function valid(name: string): string {
+  try {
+    return validateName(name);
+  } catch (e) {
+    throw new UserError((e as Error).message);
+  }
 }
 
 export type VersionsApi = ReturnType<typeof useVersions>;

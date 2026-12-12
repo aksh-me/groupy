@@ -8,6 +8,8 @@ import { TopBar } from "@/components/TopBar";
 import { CommentsTab, type Draft } from "@/components/comments/CommentsTab";
 import { FilePanel, PANEL_ID, type PanelTab } from "@/components/comments/FilePanel";
 import { useComments } from "@/components/comments/useComments";
+import { useVersions } from "@/components/versions/useVersions";
+import { VersionsTab } from "@/components/versions/VersionsTab";
 import type { Anchor } from "@/lib/collab/anchors";
 import { authorColor } from "@/lib/collab/colors";
 import { useCollab, userColor } from "@/lib/collab/useCollab";
@@ -43,6 +45,7 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
   useCaretLabels(provider, surface);
 
   const comments = useComments(fileId, provider, synced);
+  const versions = useVersions(fileId, kind, doc, provider, synced);
   const [active, setActive] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
@@ -127,16 +130,20 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
         </div>
         {panelOpen && (
           <FilePanel tab={tab} onTab={setTab} openCount={comments.open.length} onClose={() => setChoice(false)}>
-            <CommentsTab
-              api={comments}
-              viewer={{ meId: me.id, memberIds, isOwner: role === "owner", mono: kind === "code" }}
-              draft={draft}
-              onDraftDone={draftDone}
-              active={active}
-              // Before the first sync every anchor looks deleted.
-              missing={synced ? missing : []}
-              onSelect={setActive}
-            />
+            {tab === "comments" ? (
+              <CommentsTab
+                api={comments}
+                viewer={{ meId: me.id, memberIds, isOwner: role === "owner", mono: kind === "code" }}
+                draft={draft}
+                onDraftDone={draftDone}
+                active={active}
+                // Before the first sync every anchor looks deleted.
+                missing={synced ? missing : []}
+                onSelect={setActive}
+              />
+            ) : (
+              <VersionsTab api={versions} viewer={{ meId: me.id, memberIds }} canEdit={!readOnly} ready={synced > 0} comparing={[]} onCompare={() => {}} />
+            )}
           </FilePanel>
         )}
       </div>

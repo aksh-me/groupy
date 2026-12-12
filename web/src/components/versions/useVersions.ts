@@ -9,6 +9,7 @@ import { applySnapshot, takeSnapshot, type FileKind, type Snapshot } from "@/lib
 import { useLiveRows, UserError } from "@/lib/collab/useLiveRows";
 
 const OFFLINE = "You're not connected. Restore works again once you're back online.";
+const TOO_BIG = "This file is too big to save as a version. Delete some text first: the limit is 1 MB.";
 const CHANGED = "The text changed while it was being saved, so nothing was restored. Try again in a moment.";
 
 /** Loads a file's versions (newest first), keeps the list live, and saves and restores them. */
@@ -43,6 +44,7 @@ export function useVersions(fileId: string, kind: FileKind, doc: Y.Doc | undefin
   const insert = useCallback(
     async (snapshot: Snapshot, name: string, is_automatic: boolean) => {
       const { error } = await supabase.from("versions").insert({ file_id: fileId, name, is_automatic, ...snapshot });
+      if (error?.message.includes("versions_size_check")) throw new UserError(TOO_BIG);
       if (error) throw error;
     },
     [supabase, fileId],
@@ -53,14 +55,7 @@ export function useVersions(fileId: string, kind: FileKind, doc: Y.Doc | undefin
       (await write(async () => {
         // Before the first sync the page is empty, and saving would keep that emptiness.
         if (!doc || synced === 0) throw new UserError("The file is still loading. Try again in a moment.");
-        try {
-          await insert(takeSnapshot(doc, kind), valid(name), false);
-        } catch (e) {
-          if ((e as Error).message.includes("versions_size_check")) {
-            throw new UserError("This file is too big to save as a version. The limit is 1 MB of text.");
-          }
-          throw e;
-        }
+        await insert(takeSnapshot(doc, kind), valid(name), false);
       }, "Couldn't save the version.")) !== null,
     [write, insert, doc, kind, synced],
   );

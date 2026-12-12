@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { changedSpan, compareTexts } from "../src";
+import { changedSpan, changedSpans, compareTexts } from "../src";
 
 const rows = (a: string, b: string) => compareTexts(a, b).blocks.flatMap((block) => block.rows);
 const marked = (a: string, b: string) => rows(a, b).map((r) => [r.kind, r.parts.filter((p) => p.changed).map((p) => p.text)]);
@@ -71,4 +71,25 @@ it("never cuts an emoji in half", () => {
   // 😀 and 😁 share their first half; 😀 and 🈀 share their second half.
   expect(changedSpan("a😀b", "a😁b")).toEqual({ index: 1, remove: 2, insert: "😁" });
   expect(changedSpan("😀", "🈀")).toEqual({ index: 0, remove: 2, insert: "🈀" });
+});
+
+const applyAll = (from: string, to: string) =>
+  changedSpans(from, to).reduceRight((text, { index, remove, insert }) => text.slice(0, index) + insert + text.slice(index + remove), from);
+
+it("changes only the lines that differ, however far apart they are", () => {
+  const [from, to] = ["import os\nx = 1\ny = 2\nprint(x)\n", "import sys\nx = 1\ny = 2\nprint(y)"];
+  expect(applyAll(from, to)).toBe(to);
+  const untouched = from.indexOf("x = 1");
+  for (const { index, remove } of changedSpans(from, to)) {
+    expect(index + remove <= untouched || index >= untouched + "x = 1\ny = 2\n".length).toBe(true);
+  }
+  expect(changedSpans("same\n", "same\n")).toEqual([]);
+});
+
+it("always arrives at the other text, whatever the two texts are", () => {
+  const random = () => Array.from({ length: Math.floor(Math.random() * 8) }, () => ["a", "b", "😀", "😁", "\n", "\n"][Math.floor(Math.random() * 6)]).join("");
+  for (let i = 0; i < 5_000; i++) {
+    const [from, to] = [random(), random()];
+    expect(applyAll(from, to), JSON.stringify([from, to])).toBe(to);
+  }
 });

@@ -61,8 +61,34 @@ function changedWords(oldLine: string, newLine: string): { old: Part[]; new: Par
   };
 }
 
+type Span = { index: number; remove: number; insert: string };
+
+/**
+ * The spans to replace in `from` to get `to`: one per run of changed lines, so the lines between them are never touched.
+ * Positions are all in `from`, so apply them from the last to the first.
+ */
+export function changedSpans(from: string, to: string): Span[] {
+  const lines = (text: string) => text.match(/[^\n]*\n|[^\n]+/g) ?? []; // each line keeps its line break
+  // Like compareTexts: texts too different to compare in a second are replaced as one span.
+  const changes = diffArrays(lines(from), lines(to), { timeout: 1000 });
+  if (!changes) return [changedSpan(from, to)];
+  const spans: Span[] = [];
+  let index = 0;
+  changes.forEach((change, i) => {
+    const text = change.value.join("");
+    if (change.added && changes[i - 1]?.removed) return; // handled with the removed lines before it
+    if (change.added || change.removed) {
+      const next = changes[i + 1];
+      const span = change.added ? changedSpan("", text) : changedSpan(text, next?.added ? next.value.join("") : "");
+      spans.push({ ...span, index: index + span.index });
+    }
+    if (!change.added) index += text.length;
+  });
+  return spans;
+}
+
 /** The single span to replace in `from` to get `to`. Never starts or ends inside an emoji. */
-export function changedSpan(from: string, to: string): { index: number; remove: number; insert: string } {
+export function changedSpan(from: string, to: string): Span {
   const shorter = Math.min(from.length, to.length);
   let start = 0;
   while (start < shorter && from[start] === to[start]) start++;

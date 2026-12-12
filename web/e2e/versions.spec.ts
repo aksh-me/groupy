@@ -335,6 +335,30 @@ test("a comment on unchanged text survives a restore", async ({ browser }) => {
   await expect(panel(a)).not.toContainText("text was deleted");
 });
 
+test("a comment stays on its paragraph when the restore changes text above and below it", async ({ browser }) => {
+  const a = await open(browser, alice, await newFile("doc", "R3b"));
+  await retype(a, docEditor(a), "");
+  for (const line of ["Opening line", "Results were strong overall.", "Old ending"]) {
+    await a.keyboard.type(line);
+    if (line !== "Old ending") await a.keyboard.press("Enter");
+  }
+  await docEditor(a).locator("p").nth(1).click({ clickCount: 3 });
+  await a.getByRole("button", { name: "Comment", exact: true }).click();
+  await a.getByPlaceholder("Write a comment…").fill("Which results?");
+  await a.keyboard.press("Enter");
+  await versionsTab(a);
+  await saveVersion(a, "Draft 1");
+  await docEditor(a).locator("p").first().click();
+  await a.keyboard.press("End");
+  await a.keyboard.press("Enter");
+  await a.keyboard.type("We thank everyone.");
+  await docEditor(a).locator("p").last().click({ clickCount: 3 });
+  await a.keyboard.type("New ending");
+  await restore(a, "Draft 1");
+  await expect(docEditor(a)).toContainText("Old ending");
+  await expect(docEditor(a).locator("[data-thread]")).toHaveText("Results were strong overall.");
+});
+
 test("restoring keeps formatting and images", async ({ browser }) => {
   const a = await open(browser, alice, await newFile("doc", "R4"));
   await retype(a, docEditor(a), "");
@@ -431,6 +455,22 @@ test("if the current text can't be saved, nothing is restored", async ({ browser
   await saveVersion(b, "Bob's version");
   await expect(row(a, "Bob's version")).toBeVisible();
   await expect(panel(a).getByRole("alert")).toHaveText("Couldn't save the current text first, so nothing was restored.");
+});
+
+test("a file too big to save says so instead of restoring", async ({ browser }) => {
+  const a = await open(browser, alice, await newFile("doc", "R8b"));
+  await retype(a, docEditor(a), "Old text");
+  await versionsTab(a);
+  await saveVersion(a, "Draft 1");
+  await retype(a, docEditor(a), "New text");
+  // The database's own answer to an oversized save (checked for real in tests/rls/versions.test.ts).
+  const message = 'new row for relation "versions" violates check constraint "versions_size_check"';
+  await a.route("**/rest/v1/versions*", (route) =>
+    route.request().method() === "POST" ? route.fulfill({ status: 400, json: { message, code: "23514" } }) : route.continue(),
+  );
+  await restore(a, "Draft 1");
+  await expect(panel(a).getByRole("alert")).toHaveText("This file is too big to save as a version. Delete some text first: the limit is 1 MB.");
+  await expectText(docEditor(a), "New text");
 });
 
 test("Restore is off while disconnected", async ({ browser }) => {

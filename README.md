@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/aksh-me/groupy/actions/workflows/ci.yml/badge.svg)
 
-Live workspaces for student groups. Write documents and code **together, at the same time**, comment on each other's work, and go back to any saved version **without losing anything**.
+Live workspaces for student groups. Write documents and code **together, at the same time**, comment on each other's work, and go back to any saved version **without losing the current text**.
 
 **Live site:** https://groupy-beige.vercel.app (sign in with GitHub)
 
@@ -55,7 +55,7 @@ A comment can't just remember "characters 40 to 60", because one new sentence ab
 
 1. Groupy first saves the current text as an automatic version, named `Before restoring "Draft 1"`.
 2. It checks that nobody typed while that copy was being saved. If someone did, it stops and asks you to try again.
-3. It changes only the parts that differ, in one step. Comments on unchanged text stay attached, and teammates see the change arrive like typing.
+3. It changes only the paragraphs or lines that differ, in one step. Comments on unchanged text stay attached, and teammates see the change arrive like typing.
 
 If step 1 fails, nothing is restored. Saved versions can't be edited or deleted, not even by the owner, so the history can be trusted.
 
@@ -65,7 +65,8 @@ If step 1 fails, nothing is restored. Saved versions can't be edited or deleted,
 - Google sign-in is still in testing mode, so only invited Google accounts can use it. GitHub works for everyone.
 - A version holds up to 1 MB of text and 2 MB of document data. Images don't count: versions link to them.
 - The comparison shows text changes, not formatting like bold, italic and links.
-- Restoring over a document whose structure changed a lot can detach some comments.
+- A restore keeps comments on text it doesn't touch. A comment on text it changes or removes can lose its place.
+- If a teammate is offline while you restore, the safety copy can't include what they haven't sent yet. Anything they typed in a paragraph the restore removes is lost.
 - Pressing Backspace at the start of a commented paragraph joins it to the one above, and its comment can then say "text was deleted" although the words are still there.
 - Versions can't be renamed or deleted yet.
 

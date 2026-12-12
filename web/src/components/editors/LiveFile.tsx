@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import type { HocuspocusProvider } from "@hocuspocus/provider";
 import { LANGUAGE_LABEL, type Language, type Role } from "@groupy/shared";
 import { FileIcon } from "@/components/FileIcon";
@@ -52,6 +53,7 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
   const [missing, setMissing] = useState<string[]>([]);
   // Two versions shown in the editor's place; `right` null is the current text.
   const [comparison, setComparison] = useState<{ left: string; right: string | null } | null>(null);
+  const comparisonView = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<PanelTab>("comments");
   // Open by default on wide screens until the user toggles it.
   const wide = useSyncExternalStore(subscribeWide, () => matchMedia(WIDE).matches, () => false);
@@ -94,8 +96,16 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
   function compare(left: string) {
     const age = (id: string) => versions.list.findIndex((v) => v.id === id); // newest first
     const right = comparison?.right;
-    setComparison({ left, right: right && age(right) < age(left) ? right : null });
-    if (!matchMedia(COLUMN).matches) setChoice(false); // the panel covers the page there
+    // Drawn at once, so the keyboard focus can move to it.
+    flushSync(() => {
+      setComparison({ left, right: right && age(right) < age(left) ? right : null });
+      if (!matchMedia(COLUMN).matches) setChoice(false); // the panel covers the page there
+    });
+    comparisonView.current?.focus({ preventScroll: true });
+  }
+  function backToEditing() {
+    flushSync(() => setComparison(null));
+    surface.current?.querySelector<HTMLElement>(".ProseMirror, .cm-content")?.focus({ preventScroll: true });
   }
   const editorProps = { marks, onOpenThread: showThread, onComment: startComment, onMissing };
 
@@ -136,7 +146,8 @@ export function LiveFile({ fileId, workspace, name, kind, language, role, canEdi
               load={versions.load}
               {...comparison}
               onRight={(right) => setComparison({ ...comparison, right })}
-              onClose={() => setComparison(null)}
+              onClose={backToEditing}
+              ref={comparisonView}
             />
           )}
           {/* Hidden, not removed, while comparing: removing the editor would lose its undo history. */}

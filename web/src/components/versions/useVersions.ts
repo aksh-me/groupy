@@ -63,23 +63,23 @@ export function useVersions(fileId: string, kind: FileKind, doc: Y.Doc | undefin
   const restore = useCallback(
     async (version: VersionRow): Promise<boolean> => {
       if (!doc) return false;
-      // First keep the current text as a version of its own, so a restore never loses work.
-      const before = await write(async () => {
+      const done = await write(async () => {
         const old = await load(version.id).catch(() => {
           throw new UserError("Couldn't load this version. Try again in a moment.");
         });
         if (!provider?.synced) throw new UserError(OFFLINE);
+        // First keep the current text as a version of its own, so a restore never loses work.
         const current = takeSnapshot(doc, kind);
         await insert(current, automaticName(version.name), true);
-        return { old, current };
+        // Then apply it, unless someone typed in the meantime: their words wouldn't be in the safety copy.
+        // Checking and applying follow the save at once, with nothing awaited in between.
+        if (!provider.synced || JSON.stringify(takeSnapshot(doc, kind)) !== JSON.stringify(current)) throw new UserError(CHANGED);
+        try {
+          applySnapshot(doc, kind, old);
+        } catch {
+          throw new UserError("Couldn't restore this version.");
+        }
       }, "Couldn't save the current text first, so nothing was restored.");
-      if (!before) return false;
-      // Then apply it, unless someone typed in the meantime: their words wouldn't be in the safety copy.
-      // Checking and applying happen in one go, with nothing awaited in between.
-      const done = await write(async () => {
-        if (!provider?.synced || JSON.stringify(takeSnapshot(doc, kind)) !== JSON.stringify(before.current)) throw new UserError(CHANGED);
-        applySnapshot(doc, kind, before.old);
-      }, "Couldn't restore this version.");
       return done !== null;
     },
     [write, insert, load, doc, kind, provider],

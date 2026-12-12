@@ -23,19 +23,22 @@ type Props = {
   right: string | null;
   onRight: (id: string | null) => void;
   onClose: () => void;
+  ref: React.Ref<HTMLElement>;
 };
 
 /** Two versions of the file, older to newer: removed lines red, added lines green. Takes the editor's place. */
-export function Comparison({ doc, kind, ready, list, load, left, right, onRight, onClose }: Props) {
-  const older = useVersionText(load, left);
-  const saved = useVersionText(load, right);
+export function Comparison({ doc, kind, ready, list, load, left, right, onRight, onClose, ref }: Props) {
+  const [attempt, setAttempt] = useState(0);
+  const older = useVersionText(load, left, attempt);
+  const saved = useVersionText(load, right, attempt);
   const current = useCurrentText(doc, kind);
   const newer = right ? saved : ready ? current : undefined;
   const diff = useMemo(() => (typeof older === "string" && typeof newer === "string" ? compareTexts(older, newer) : null), [older, newer]);
 
   const index = list.findIndex((v) => v.id === left);
   return (
-    <section aria-label="Comparison" className="flex flex-1 flex-col">
+    // Takes the keyboard focus when it opens; it isn't a control, so it shows no ring.
+    <section ref={ref} tabIndex={-1} aria-label="Comparison" className="flex flex-1 flex-col outline-none">
       <div className="sticky top-0 z-10 flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1.5 border-b border-line bg-white px-4 py-2 text-[13px] sm:px-6">
         <span className="max-w-48 truncate font-semibold text-text" title={list[index]?.name}>
           {list[index]?.name}
@@ -75,14 +78,24 @@ export function Comparison({ doc, kind, ready, list, load, left, right, onRight,
 
       <div className="px-2 py-4 sm:px-6 sm:py-6">
         {older === null || newer === null ? (
-          <p role="alert" className={`${errorText} px-2`}>
-            Couldn&apos;t load this version. Try again in a moment.
-          </p>
+          <div role="alert" className={`${errorText} flex flex-wrap items-center gap-3 px-2`}>
+            Couldn&apos;t load this version.
+            <button
+              type="button"
+              className={btn.smallSecondary}
+              onClick={(e) => {
+                e.currentTarget.closest("section")?.focus(); // this button is about to go
+                setAttempt(attempt + 1);
+              }}
+            >
+              Try again
+            </button>
+          </div>
         ) : !diff ? (
           <p className="px-2 text-sm text-text-3">Loading the comparison…</p>
         ) : diff.added + diff.removed === 0 ? (
           <p className="px-2 text-sm text-text-2">
-            The text is the same.{kind === "doc" && " Formatting like bold and links isn't compared."}
+            The text is the same.{kind === "doc" && " Formatting, links and swapped images aren't compared."}
           </p>
         ) : (
           // A new pair starts with its unchanged stretches folded again.
@@ -161,7 +174,7 @@ function Line({ row }: { row: DiffRow }) {
 }
 
 /** A saved version's text: undefined while loading, null if it couldn't be loaded. Answers for another version are ignored. */
-function useVersionText(load: VersionsApi["load"], id: string | null): string | null | undefined {
+function useVersionText(load: VersionsApi["load"], id: string | null, attempt: number): string | null | undefined {
   const [loaded, setLoaded] = useState<{ id: string; text: string | null } | null>(null);
   useEffect(() => {
     if (!id) return;
@@ -173,7 +186,7 @@ function useVersionText(load: VersionsApi["load"], id: string | null): string | 
     return () => {
       stale = true;
     };
-  }, [load, id]);
+  }, [load, id, attempt]);
   return loaded && loaded.id === id ? loaded.text : undefined;
 }
 

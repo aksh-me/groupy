@@ -63,20 +63,21 @@ export function useLiveRows<Row>(
     };
   }, [provider, read]);
 
-  // Runs a write; on success re-reads and pings teammates. Failures become `error`, never exceptions.
+  // Runs a write, then re-reads and pings teammates, even if it failed: part of it may have been saved.
+  // Failures become `error`, never exceptions.
   const write = useCallback(
     async <T,>(run: () => Promise<T>, failure: string): Promise<T | null> => {
       setWriteError(null);
       try {
-        const result = await run();
-        await read();
-        try {
-          provider?.sendStateless(COMMENTS_CHANGED);
-        } catch {} // the write is saved; a failed ping only delays teammates until their next sync
-        return result;
+        return await run();
       } catch (e) {
         setWriteError(e instanceof UserError ? e.message : failure);
         return null;
+      } finally {
+        await read();
+        try {
+          provider?.sendStateless(COMMENTS_CHANGED);
+        } catch {} // a failed ping only delays teammates until their next sync
       }
     },
     [read, provider],

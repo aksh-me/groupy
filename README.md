@@ -4,7 +4,7 @@
 
 Live workspaces for student groups. Write documents and code **together, at the same time**, comment on each other's work, and go back to any saved version **without losing the current text**.
 
-**Live site:** https://groupy-beige.vercel.app (sign in with GitHub)
+**Live site:** https://groupy-beige.vercel.app (sign in with Google or GitHub)
 
 > The free sync server sleeps when nobody is using it, so the first file you open can take up to a minute to connect.
 
@@ -62,13 +62,13 @@ If step 1 fails, nothing is restored. Saved versions can't be edited or deleted,
 ## Limits
 
 - The free sync server sleeps when idle; waking it takes up to a minute.
-- Google sign-in is still in testing mode, so only invited Google accounts can use it. GitHub works for everyone.
 - A version holds up to 1 MB of text and 2 MB of document data. Images don't count: versions link to them.
-- The comparison shows text changes, not formatting like bold, italic and links.
+- The comparison shows text changes, not formatting, links or an image swapped for one with the same name. Past 100,000 characters of rewritten text it stops marking the changed words and only colours the lines.
 - A restore keeps comments on text it doesn't touch. A comment on text it changes or removes can lose its place.
 - If a teammate is offline while you restore, the safety copy can't include what they haven't sent yet. Anything they typed in a paragraph the restore removes is lost.
 - Pressing Backspace at the start of a commented paragraph joins it to the one above, and its comment can then say "text was deleted" although the words are still there.
-- Versions can't be renamed or deleted yet.
+- Versions can't be renamed or deleted yet. That includes the safety copy a restore leaves behind when it stops because someone was typing.
+- Uploaded images stay in storage after their file or workspace is deleted.
 
 ## Run it locally
 

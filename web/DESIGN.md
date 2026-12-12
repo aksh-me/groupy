@@ -34,6 +34,12 @@ colors:
   danger-soft: "#fdecea"
   warn-soft: "#fff4d6"
   warn-text: "#6e4a00"
+  diff-del: "#fdecea"
+  diff-del-word: "#f6c2bd"
+  diff-del-text: "#a92921"
+  diff-add: "#e3f6ea"
+  diff-add-word: "#b7e6c6"
+  diff-add-text: "#1a6b3b"
   code-string: "#8a5a00"
   code-number: "#1f6fb2"
   code-comment: "#7a76a0"
@@ -242,6 +248,9 @@ A two-temperature palette: deep ink and pale lilac neutrals with one reserved vi
 - **Lines** (line, line-strong): borders at rest and on hover.
 - **Text** (text, text-2, text-3): headings, secondary copy, meta. **Prose** (prose) is the softer ink of document body text.
 
+### Comparison
+- **Removed** (diff-del, diff-del-word, diff-del-text) and **Added** (diff-add, diff-add-word, diff-add-text): the line, the changed words inside it, and its sign and count. Used only by the version comparison. Ink text on every one of them.
+
 ### Code highlight
 Keywords and tags take Deep Violet; strings take code-string (ochre), numbers code-number (blue), comments code-comment (italic), types code-type (cyan), properties code-property; functions are ink at 600; punctuation is text-2.
 
@@ -250,7 +259,7 @@ Keywords and tags take Deep Violet; strings take code-string (ochre), numbers co
 
 **The Ink On Chat Rule.** Text on a chat colour is always ink, never white. White text appears only on violet, danger and the shell.
 
-**The Diff Reservation Rule.** The code highlight palette contains no red and no green. Those hues are held for Plan 2's removed/added diff. (Backed by `CodeEditor.tsx`. Danger red still exists for destructive UI and the wavy underline on invalid code; it is never a syntax colour.)
+**The Diff Reservation Rule.** The code highlight palette contains no red and no green. Those hues belong to the version comparison: only removed and added lines use the diff tokens. (Backed by a test that reads `CodeEditor.tsx`. Danger red still exists for destructive UI and the wavy underline on invalid code; it is never a syntax colour.)
 
 ## Typography
 
@@ -344,7 +353,7 @@ The document is a white sheet, 4px radius, line border, 760px max, prose at 1rem
 
 ### File Panel
 The right-hand column on a file page: 320px wide from `lg` up, white with a left line border, its inside sticky to the top of the screen while the file scrolls. Below `lg` it is a full-height sheet (max 22rem) over the page, closed with an X, floating on the Toast lift shadow.
-- **Tabs:** Comments and Versions, 40px tall, 13px 600 text-3; the selected tab turns text colour with a 2px violet underline, on a line rule. Versions is a placeholder line until version history ships.
+- **Tabs:** Comments and Versions, 40px tall, 13px 600 text-3; the selected tab turns text colour with a 2px violet underline, on a line rule.
 - **Count badge:** on Comments, the number of open threads, shown only above zero. A neutral pill (ground fill, text-2, 11px 600, tabular), not violet: a count is not you.
 
 ### Comment Threads
@@ -360,6 +369,23 @@ Comments read as a chat in the panel, and the quoted passage is tied to its plac
 - **In the file:** a commented passage is tinted with its author's colour at 20% and underlined 2px in that colour; the active thread's tint rises to 40%. Highlights are decorations only: not synced, not versioned.
 - **Empty and loading:** "No comments yet. Select text and press Comment to start one." and "Loading comments…" in 13px.
 
+### Versions
+The Versions tab keeps the file's history in cards.
+- **Save form** (editors only): the "Name this version" field and a primary Save version button, both 36px. Save waits until the file has loaded.
+- **Version card:** white, 8px radius, line border, 10px padding, 8px between cards. Name in 13px 700; under it an 8px dot in the author's colour, the author ("You" for yours), `·` and a relative time in 12px text-3. Former members keep their name behind a grey dot.
+- **Current text:** always the first card, tagged "live" in plain meta text, with no buttons.
+- **Tags:** "automatic" (the safety copy a restore saves) and "comparing" are neutral pills (ground, text-2, 11px 600). A card on screen in the comparison also takes the line-strong border and ring, like an active thread. Never violet: a selected version is not you.
+- **Actions:** Compare for everyone, Restore for editors, small secondary buttons. Restore asks "Restore this version? The current text is saved first." in a ground-filled strip with Restore (primary) and Cancel (focused). It is not a danger button, because nothing is lost. It is off while disconnected.
+- **Messages:** errors and "Restored “name”." stick to the top of the tab, so they stay in view above a long list.
+
+### Comparison
+Two versions, older to newer, in the editor's place. The editor is hidden, not closed, and "Back to editing" returns to it.
+- **Bar:** the 48px sticky toolbar slot: the older version's name, an arrow, a "Compare with" select (Current text, then every newer version), "+N" and "−N" in their sign colours, and Back to editing on the right. It wraps on phones.
+- **Lines:** a white sheet, 4px radius, 1100px max. 13px text at 1.6 for every kind of file, in Figtree for documents and Geist Mono for code, so any two comparisons read at the same scale. From `sm` up, two columns of line numbers (12px text-3, tabular).
+- **Change:** a full-width line tint, a − or + sign, and the changed words on the darker tint at 3px radius. The sign and hidden "Removed:" / "Added:" words mean colour is never the only signal.
+- **Folds:** more than three unchanged lines fold into "⋯ N unchanged lines (show)", a full-width ground strip that opens and closes.
+- **Same text:** one line says so, and for documents adds that formatting isn't compared.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -369,8 +395,8 @@ Comments read as a chat in the panel, and the quoted passage is tied to its plac
 - **Do** use 12px pills for people and status, 6px for controls, 4px for the writing sheet.
 - **Do** set counts, roles and times in 13px text-3 tabular figures, right-aligned.
 - **Do** honour reduced motion: the receipt draw and the connecting pulse both stop.
-- **Do** (guidance for Plan 2, not yet in code) use red and green only for the version diff's removed and added lines, since the code palette leaves them free.
-- **Do** (guidance for Plan 2, not yet in code) compare versions on one fixed scale, so every version in history is measured with the same axis and size and two diffs can be read side by side without rescaling.
+- **Do** use red and green only for the version comparison's removed and added lines, through the diff tokens.
+- **Do** compare every pair of versions at one fixed text size and line height, so two comparisons can be read side by side.
 
 ### Don't:
 - **Don't** colour a teammate violet, or put white text on a chat colour.
